@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "title": "AuraPic - Fotos de Producto Profesionales con IA",
+    "description": "Transforma tus fotos de producto en imágenes profesionales listas para vender. IA potenciada para e-commerce."
+  },
+  "accessibility": {
+    "skipToContent": "Saltar al contenido"
+  },
+  "nav": {
+    "features": "Características",
+    "howItWorks": "Cómo funciona",
+    "pricing": "Precios",
+    "login": "Iniciar Sesión",
+    "getStarted": "Comenzar Gratis",
+    "dashboard": "Dashboard"
+  },
+  "hero": {
+    "badge": "Potenciado por IA",
+    "title": "Fotos de Producto",
+    "titleHighlight": "Listas para Vender",
+    "subtitle": "Transforma tus imágenes de producto en fotos profesionales de e-commerce en segundos. Sin conocimientos de edición necesarios.",
+    "cta": {
+      "primary": "Comenzar Gratis",
+      "secondary": "Ver Demo"
+    },
+    "stats": {
+      "images": "Imágenes procesadas",
+      "time": "Tiempo promedio",
+      "timeValue": "<10s",
+      "satisfaction": "Satisfacción"
+    }
+  },
+  "features": {
+    "badge": "Características",
+    "title": "Todo lo que necesitas para fotos perfectas",
+    "subtitle": "Herramientas de IA diseñadas específicamente para vendedores online que quieren destacar."
+  },
+  "howItWorks": {
+    "badge": "Proceso",
+    "title": "Simplemente funciona",
+    "subtitle": "Tres pasos simples para transformar cualquier foto en una imagen profesional de producto.",
+    "cta": "Prueba Gratis Ahora"
+  },
+  "pricing": {
+    "badge": "Planes",
+    "title": "Precios simples y transparentes",
+    "subtitle": "Elige el plan que mejor se adapte a tu negocio. Cancela cuando quieras.",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "save": "-20%",
+    "perMonth": "/mes",
+    "guarantee": "Garantía de devolución de 14 días. Sin preguntas.",
+    "plans": {
+      "free": {
+        "name": "Starter",
+        "description": "Perfecto para probar",
+        "cta": "Comenzar Gratis",
+        "features[0]": "10 créditos/mes",
+        "features[1]": "Modo E-commerce básico",
+        "features[2]": "Descarga en HD",
+        "features[3]": "Soporte por email"
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Para vendedores serios",
+        "cta": "Empezar con Pro",
+        "features[0]": "100 créditos/mes",
+        "features[1]": "Todos los modos de IA",
+        "features[2]": "Descarga en 4K",
+        "features[3]": "Soporte prioritario",
+        "features[4]": "Procesamiento por lotes"
+      },
+      "business": {
+        "name": "Business",
+        "description": "Para equipos y agencias",
+        "cta": "Contactar Ventas",
+        "features[0]": "500 créditos/mes",
+        "features[1]": "Todos los modos + API",
+        "features[2]": "Descarga en 4K",
+        "features[3]": "Soporte dedicado 24/7",
+        "features[4]": "Múltiples usuarios"
+      }
+    }
+  },
+  "cta": {
+    "title": "¿Listo para empezar?",
+    "subtitle": "Obtén 10 créditos gratis y transforma tus primeras imágenes hoy.",
+    "button": "Crear Cuenta Gratis"
+  },
+  "footer": {
+    "description": "Fotos de producto profesionales con IA para vendedores online.",
+    "product": "Producto",
+    "pricing": "Precios",
+    "features": "Características",
+    "company": "Compañía",
+    "about": "Nosotros",
+    "contact": "Contacto",
+    "legal": "Legal",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "rights": "Todos los derechos reservados."
+  },
+  "common": {
+    "loading": "Cargando...",
+    "error": "Ha ocurrido un error",
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "back": "Volver"
+  }
+}

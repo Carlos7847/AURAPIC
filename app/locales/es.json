@@ -1,0 +1,159 @@
+{
+  "meta": {
+    "title": "Transforma tus Fotos de Producto con IA",
+    "description": "Mejora tus fotografías para e-commerce en segundos. Fondo profesional, iluminación perfecta. Gratis para empezar."
+  },
+  "nav": {
+    "features": "Características",
+    "pricing": "Precios",
+    "howItWorks": "Cómo funciona",
+    "login": "Iniciar Sesión",
+    "getStarted": "Empezar Gratis",
+    "dashboard": "Mi Panel"
+  },
+  "hero": {
+    "badge": "Potenciado por IA",
+    "title": "Fotos de Producto",
+    "titleHighlight": "Listas para Vender",
+    "subtitle": "Transforma tus imágenes de producto en fotos profesionales de e-commerce en segundos. Sin conocimientos de edición necesarios.",
+    "cta": {
+      "primary": "Empieza Gratis",
+      "secondary": "Ver cómo funciona"
+    },
+    "stats": {
+      "images": "Imágenes procesadas",
+      "time": "Tiempo promedio",
+      "timeValue": "10 seg",
+      "satisfaction": "Satisfacción"
+    }
+  },
+  "features": {
+    "title": "Todo lo que necesitas para fotos perfectas",
+    "subtitle": "Herramientas profesionales simplificadas para que cualquiera pueda crear imágenes de calidad comercial.",
+    "items": {
+      "background": {
+        "title": "Fondo Profesional",
+        "description": "Elimina fondos automáticamente y añade escenarios profesionales optimizados para e-commerce."
+      },
+      "lighting": {
+        "title": "Iluminación Perfecta",
+        "description": "La IA ajusta la iluminación para resaltar tu producto con luz de estudio profesional."
+      },
+      "fast": {
+        "title": "Resultados Instantáneos",
+        "description": "Procesa tus imágenes en segundos, no en horas. Ideal para catálogos grandes."
+      },
+      "quality": {
+        "title": "Alta Resolución",
+        "description": "Resultados en alta calidad listos para impresión o uso digital sin pérdida."
+      },
+      "batch": {
+        "title": "Procesamiento por Lotes",
+        "description": "Próximamente: Procesa múltiples imágenes a la vez para máxima eficiencia."
+      },
+      "api": {
+        "title": "API para Desarrolladores",
+        "description": "Próximamente: Integra nuestra tecnología directamente en tu plataforma."
+      }
+    }
+  },
+  "howItWorks": {
+    "title": "Cómo Funciona",
+    "subtitle": "Tres simples pasos para fotos profesionales",
+    "steps": {
+      "upload": {
+        "title": "1. Sube tu Imagen",
+        "description": "Arrastra o selecciona la foto de tu producto desde cualquier dispositivo."
+      },
+      "select": {
+        "title": "2. Elige el Modo",
+        "description": "Selecciona 'E-commerce Pro' para optimización automática de producto."
+      },
+      "download": {
+        "title": "3. Descarga el Resultado",
+        "description": "Obtén tu imagen profesional lista para publicar en segundos."
+      }
+    }
+  },
+  "pricing": {
+    "title": "Planes para Cada Necesidad",
+    "subtitle": "Empieza gratis y escala cuando lo necesites",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "save": "Ahorra 20%",
+    "perMonth": "/mes",
+    "plans": {
+      "free": {
+        "name": "Gratis",
+        "description": "Perfecto para probar",
+        "price": "0",
+        "cta": "Empezar Gratis",
+        "features": [
+          "10 créditos/mes",
+          "Modo E-commerce Pro",
+          "Descarga en HD",
+          "Soporte por email"
+        ]
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Para vendedores activos",
+        "price": "19.99",
+        "cta": "Notificarme",
+        "popular": true,
+        "features": [
+          "100 créditos/mes",
+          "Todos los modos",
+          "Descarga 4K",
+          "Sin marca de agua",
+          "Soporte prioritario"
+        ]
+      },
+      "business": {
+        "name": "Business",
+        "description": "Para equipos y agencias",
+        "price": "49.99",
+        "cta": "Notificarme",
+        "features": [
+          "500 créditos/mes",
+          "Acceso API",
+          "Procesamiento por lotes",
+          "Gestor de cuenta dedicado",
+          "SLA garantizado"
+        ]
+      }
+    }
+  },
+  "cta": {
+    "title": "¿Listo para transformar tus fotos?",
+    "subtitle": "Únete a cientos de vendedores que ya mejoran sus productos con IA.",
+    "button": "Empieza Gratis Ahora"
+  },
+  "footer": {
+    "description": "La forma más rápida de crear fotos de producto profesionales para tu e-commerce.",
+    "product": "Producto",
+    "company": "Compañía",
+    "legal": "Legal",
+    "links": {
+      "features": "Características",
+      "pricing": "Precios",
+      "about": "Sobre Nosotros",
+      "blog": "Blog",
+      "terms": "Términos de Uso",
+      "privacy": "Política de Privacidad"
+    },
+    "copyright": "© {year} AuraPic. Todos los derechos reservados."
+  },
+  "common": {
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "download": "Descargar",
+    "upload": "Subir",
+    "preview": "Vista previa"
+  }
+}

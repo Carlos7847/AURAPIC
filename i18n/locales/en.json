@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "title": "AuraPic - Professional Product Photos with AI",
+    "description": "Transform your product photos into professional images ready to sell. AI-powered for e-commerce."
+  },
+  "accessibility": {
+    "skipToContent": "Skip to content"
+  },
+  "nav": {
+    "features": "Features",
+    "howItWorks": "How it Works",
+    "pricing": "Pricing",
+    "login": "Sign In",
+    "getStarted": "Get Started",
+    "dashboard": "Dashboard"
+  },
+  "hero": {
+    "badge": "AI Powered",
+    "title": "Product Photos",
+    "titleHighlight": "Ready to Sell",
+    "subtitle": "Transform your product images into professional e-commerce photos in seconds. No editing skills required.",
+    "cta": {
+      "primary": "Start Free",
+      "secondary": "Watch Demo"
+    },
+    "stats": {
+      "images": "Images processed",
+      "time": "Average time",
+      "timeValue": "<10s",
+      "satisfaction": "Satisfaction"
+    }
+  },
+  "features": {
+    "badge": "Features",
+    "title": "Everything you need for perfect photos",
+    "subtitle": "AI tools specifically designed for online sellers who want to stand out."
+  },
+  "howItWorks": {
+    "badge": "Process",
+    "title": "It just works",
+    "subtitle": "Three simple steps to transform any photo into a professional product image.",
+    "cta": "Try Free Now"
+  },
+  "pricing": {
+    "badge": "Plans",
+    "title": "Simple, transparent pricing",
+    "subtitle": "Choose the plan that fits your business. Cancel anytime.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "save": "-20%",
+    "perMonth": "/mo",
+    "guarantee": "14-day money-back guarantee. No questions asked.",
+    "plans": {
+      "free": {
+        "name": "Starter",
+        "description": "Perfect for trying out",
+        "cta": "Start Free",
+        "features[0]": "10 credits/month",
+        "features[1]": "Basic E-commerce mode",
+        "features[2]": "HD downloads",
+        "features[3]": "Email support"
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "For serious sellers",
+        "cta": "Start with Pro",
+        "features[0]": "100 credits/month",
+        "features[1]": "All AI modes",
+        "features[2]": "4K downloads",
+        "features[3]": "Priority support",
+        "features[4]": "Batch processing"
+      },
+      "business": {
+        "name": "Business",
+        "description": "For teams and agencies",
+        "cta": "Contact Sales",
+        "features[0]": "500 credits/month",
+        "features[1]": "All modes + API",
+        "features[2]": "4K downloads",
+        "features[3]": "Dedicated 24/7 support",
+        "features[4]": "Multiple users"
+      }
+    }
+  },
+  "cta": {
+    "title": "Ready to get started?",
+    "subtitle": "Get 10 free credits and transform your first images today.",
+    "button": "Create Free Account"
+  },
+  "footer": {
+    "description": "Professional AI product photos for online sellers.",
+    "product": "Product",
+    "pricing": "Pricing",
+    "features": "Features",
+    "company": "Company",
+    "about": "About",
+    "contact": "Contact",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rights": "All rights reserved."
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back"
+  }
+}

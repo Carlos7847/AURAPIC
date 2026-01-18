@@ -1,0 +1,159 @@
+{
+  "meta": {
+    "title": "Transform Your Product Photos with AI",
+    "description": "Enhance your e-commerce photography in seconds. Professional backgrounds, perfect lighting. Free to start."
+  },
+  "nav": {
+    "features": "Features",
+    "pricing": "Pricing",
+    "howItWorks": "How it Works",
+    "login": "Login",
+    "getStarted": "Get Started Free",
+    "dashboard": "Dashboard"
+  },
+  "hero": {
+    "badge": "AI-Powered",
+    "title": "Product Photos",
+    "titleHighlight": "Ready to Sell",
+    "subtitle": "Transform your product images into professional e-commerce photos in seconds. No editing skills required.",
+    "cta": {
+      "primary": "Start Free",
+      "secondary": "See how it works"
+    },
+    "stats": {
+      "images": "Images processed",
+      "time": "Average time",
+      "timeValue": "10 sec",
+      "satisfaction": "Satisfaction"
+    }
+  },
+  "features": {
+    "title": "Everything you need for perfect photos",
+    "subtitle": "Professional tools simplified so anyone can create commercial-quality images.",
+    "items": {
+      "background": {
+        "title": "Professional Background",
+        "description": "Automatically remove backgrounds and add professional settings optimized for e-commerce."
+      },
+      "lighting": {
+        "title": "Perfect Lighting",
+        "description": "AI adjusts lighting to highlight your product with professional studio light."
+      },
+      "fast": {
+        "title": "Instant Results",
+        "description": "Process your images in seconds, not hours. Perfect for large catalogs."
+      },
+      "quality": {
+        "title": "High Resolution",
+        "description": "High-quality results ready for print or digital use without loss."
+      },
+      "batch": {
+        "title": "Batch Processing",
+        "description": "Coming soon: Process multiple images at once for maximum efficiency."
+      },
+      "api": {
+        "title": "Developer API",
+        "description": "Coming soon: Integrate our technology directly into your platform."
+      }
+    }
+  },
+  "howItWorks": {
+    "title": "How It Works",
+    "subtitle": "Three simple steps to professional photos",
+    "steps": {
+      "upload": {
+        "title": "1. Upload Your Image",
+        "description": "Drag or select your product photo from any device."
+      },
+      "select": {
+        "title": "2. Choose the Mode",
+        "description": "Select 'E-commerce Pro' for automatic product optimization."
+      },
+      "download": {
+        "title": "3. Download the Result",
+        "description": "Get your professional image ready to publish in seconds."
+      }
+    }
+  },
+  "pricing": {
+    "title": "Plans for Every Need",
+    "subtitle": "Start free and scale when you need it",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "save": "Save 20%",
+    "perMonth": "/month",
+    "plans": {
+      "free": {
+        "name": "Free",
+        "description": "Perfect to try",
+        "price": "0",
+        "cta": "Start Free",
+        "features": [
+          "10 credits/month",
+          "E-commerce Pro mode",
+          "HD download",
+          "Email support"
+        ]
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "For active sellers",
+        "price": "19.99",
+        "cta": "Notify Me",
+        "popular": true,
+        "features": [
+          "100 credits/month",
+          "All modes",
+          "4K download",
+          "No watermark",
+          "Priority support"
+        ]
+      },
+      "business": {
+        "name": "Business",
+        "description": "For teams and agencies",
+        "price": "49.99",
+        "cta": "Notify Me",
+        "features": [
+          "500 credits/month",
+          "API access",
+          "Batch processing",
+          "Dedicated account manager",
+          "Guaranteed SLA"
+        ]
+      }
+    }
+  },
+  "cta": {
+    "title": "Ready to transform your photos?",
+    "subtitle": "Join hundreds of sellers already enhancing their products with AI.",
+    "button": "Start Free Now"
+  },
+  "footer": {
+    "description": "The fastest way to create professional product photos for your e-commerce.",
+    "product": "Product",
+    "company": "Company",
+    "legal": "Legal",
+    "links": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "about": "About Us",
+      "blog": "Blog",
+      "terms": "Terms of Use",
+      "privacy": "Privacy Policy"
+    },
+    "copyright": "© {year} AuraPic. All rights reserved."
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "download": "Download",
+    "upload": "Upload",
+    "preview": "Preview"
+  }
+}
