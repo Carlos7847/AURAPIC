@@ -1,58 +1,35 @@
 <script setup lang="ts">
-const { t } = useI18n()
+/**
+ * Landing Page - AuraPic
+ * 
+ * Esta página compone las secciones de landing usando componentes modulares.
+ * Toda la lógica y estilos están encapsulados en sus respectivos componentes.
+ */
 
-// SEO Meta Tags
-useSeoMeta({
-  title: t('meta.title'),
-  description: t('meta.description'),
-  ogTitle: t('meta.title'),
-  ogDescription: t('meta.description'),
-  ogImage: '/og-image.jpg',
-  ogType: 'website',
-  twitterCard: 'summary_large_image'
+definePageMeta({
+  layout: 'landing'
 })
 
-// JSON-LD structured data
 useHead({
-  script: [{
-    type: 'application/ld+json',
-    innerHTML: JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: 'AuraPic',
-      applicationCategory: 'PhotographyApplication',
-      operatingSystem: 'Web',
-      description: 'AI-powered product photo enhancement for e-commerce',
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD'
-      },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.8',
-        ratingCount: '1520'
-      }
-    })
-  }]
+  title: 'AuraPic — Industrial AI Photography'
+})
+
+useSeoMeta({
+  description: 'Transform product photos instantly with high-precision neural rendering. Engineered for solid results.',
+  ogTitle: 'AuraPic — Industrial AI Photography',
+  ogDescription: 'Eliminate studio friction. Process thousands of SKUs in minutes.',
+  ogImage: '/og-image.png',
+  twitterCard: 'summary_large_image'
 })
 </script>
 
 <template>
   <div>
-    <!-- Hero Section -->
-    <LandingHeroSection />
-
-    <!-- Features Section -->
-    <LandingFeaturesSection />
-
-    <!-- How It Works Section -->
-    <LandingHowItWorksSection />
-
-    <!-- Pricing Section -->
-    <LandingPricingSection />
-
-    <!-- CTA Section -->
-    <LandingCtaSection />
+    <LandingHero />
+    <LandingSlider />
+    <LandingFeatures />
+    <LandingHowItWorks />
+    <LandingPricing />
+    <LandingCta />
   </div>
 </template>

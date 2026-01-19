@@ -8,6 +8,7 @@ export default defineNuxtConfig({
     "@nuxt/image",
     "@nuxtjs/i18n",
     "@nuxtjs/seo",
+    "@nuxt/fonts",
   ],
 
   devtools: {
@@ -67,6 +68,32 @@ export default defineNuxtConfig({
       lg: 1024,
       xl: 1280,
       "2xl": 1536,
+    },
+  },
+
+  // Fonts configuration - Local hosting via @nuxt/fonts
+  fonts: {
+    families: [
+      {
+        name: "Inter",
+        provider: "google",
+        weights: [300, 400, 500, 600, 700, 800, 900],
+      },
+      {
+        name: "Roboto Mono",
+        provider: "google",
+        weights: [400, 500, 700],
+      },
+      {
+        name: "Material Symbols Outlined",
+        provider: "google",
+        // Material Symbols require special setup
+        src: "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap",
+      },
+    ],
+    defaults: {
+      weights: [400],
+      styles: ["normal"],
     },
   },
 
