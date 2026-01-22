@@ -20,7 +20,8 @@ export default defineNuxtConfig({
   // Runtime config for API integration
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3001",
+      apiBase:
+        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3001/api/v1",
     },
   },
 
@@ -86,9 +87,7 @@ export default defineNuxtConfig({
       },
       {
         name: "Material Symbols Outlined",
-        provider: "google",
-        // Material Symbols require special setup
-        src: "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap",
+        provider: "googleicons",
       },
     ],
     defaults: {

@@ -4,12 +4,12 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Crear Cuenta',
+  title: 'Crear Cuenta — AuraPic',
   description: 'Regístrate gratis en AuraPic y empieza a transformar tus fotos de producto con IA.'
 })
 
-const { t } = useI18n()
 const localePath = useLocalePath()
+const { register, loading, error: authError } = useAuth()
 
 // Form state
 const form = reactive({
@@ -19,13 +19,12 @@ const form = reactive({
   acceptTerms: false
 })
 
-const isLoading = ref(false)
 const errorMessage = ref('')
 
 // Password strength indicator
 const passwordStrength = computed(() => {
   const pwd = form.password
-  if (!pwd) return { score: 0, label: '', color: 'bg-zinc-700', percentage: 0 }
+  if (!pwd) return { score: 0, label: '', color: 'bg-gray-200', percentage: 0 }
 
   let score = 0
   if (pwd.length >= 8) score++
@@ -40,151 +39,175 @@ const passwordStrength = computed(() => {
   return { score: 3, label: 'Fuerte', color: 'bg-green-500', percentage: 100 }
 })
 
+const isSuccess = ref(false)
+
 async function onSubmit() {
   if (!form.acceptTerms) {
     errorMessage.value = 'Debes aceptar los términos y condiciones'
     return
   }
 
-  isLoading.value = true
   errorMessage.value = ''
 
   try {
-    // TODO: Implement actual registration with useAuth composable
-    console.log('Register attempt:', form.email)
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    // Redirect to verify email page
-    navigateTo(localePath('/auth/verify-email'))
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Error al crear cuenta'
-  } finally {
-    isLoading.value = false
+    await register({
+      fullName: form.fullName,
+      email: form.email,
+      password: form.password
+    })
+    
+    // Register success
+    isSuccess.value = true
+    
+    // Redirect to login after delay with email pre-filled
+    setTimeout(() => {
+      navigateTo({
+        path: localePath('/auth/login'),
+        query: { email: form.email }
+      })
+    }, 2000)
+  }
+  catch (err: any) {
+    errorMessage.value = err.message || 'Error al crear cuenta'
   }
 }
 
 async function registerWithGoogle() {
   // TODO: Implement Google OAuth
-  console.log('Google register')
+  errorMessage.value = 'Google OAuth no implementado aún'
 }
+
+// Watch for auth errors
+watch(authError, (newError) => {
+  if (newError) {
+    errorMessage.value = newError
+  }
+})
 </script>
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-white mb-2 text-center">
-      Crea tu cuenta gratis
+    <h1 class="text-3xl font-black text-black mb-2 uppercase tracking-tighter">
+      Crear <span class="mono-label">Cuenta</span>
     </h1>
-    <p class="text-zinc-400 mb-8 text-center text-sm">
-      Obtén 10 créditos gratis para empezar
+    <p class="text-gray-600 mb-8 text-sm font-medium">
+      10 créditos gratis para empezar
     </p>
 
-    <!-- Error Alert -->
-    <div v-if="errorMessage" class="mb-6 p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3">
-      <UIcon name="i-lucide-alert-circle" class="w-5 h-5 text-red-500" />
-      <p class="text-red-400 text-sm">{{ errorMessage }}</p>
+    <!-- Success Alert -->
+    <div v-if="isSuccess" class="mb-6 p-4 bg-green-50 border-2 border-green-500 flex items-start gap-3">
+      <span class="material-symbols-outlined text-green-600">check_circle</span>
+      <div>
+        <p class="text-green-800 text-sm font-bold uppercase">¡Cuenta creada!</p>
+        <p class="text-green-700 text-xs mt-1">Redireccionando al login...</p>
+      </div>
     </div>
 
-    <!-- Google Register -->
-    <button
-      class="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white transition-colors font-medium text-sm mb-6"
-      @click="registerWithGoogle"
-    >
-      <UIcon name="i-simple-icons-google" class="w-4 h-4" />
-      Continuar con Google
-    </button>
+    <!-- Error Alert -->
+    <div v-if="errorMessage && !isSuccess" class="mb-6 p-4 bg-red-50 border-2 border-red-500 flex items-start gap-3">
+      <UiIcon name="error" size="sm" class="text-red-500 mt-0.5" />
+      <p class="text-red-700 text-sm font-medium">
+        {{ errorMessage }}
+      </p>
+    </div>
+
+    <div v-if="!isSuccess">
+      <!-- Google Register -->
+      <button
+        class="w-full flex items-center justify-center gap-3 py-3 px-4 border-2 border-black bg-white hover:bg-black hover:text-white text-black transition-all font-bold uppercase text-xs tracking-widest mb-6"
+        @click="registerWithGoogle"
+      >
+        <UiIcon name="login" size="sm" />
+        Continuar con Google
+      </button>
 
     <!-- Divider -->
     <div class="relative mb-6">
       <div class="absolute inset-0 flex items-center">
-        <div class="w-full border-t border-white/10" />
+        <div class="w-full border-t-2 border-black" />
       </div>
       <div class="relative flex justify-center text-xs uppercase">
-        <span class="px-2 bg-[#121214] text-zinc-500">
-          o regístrate con email
+        <span class="px-3 bg-white text-gray-500 font-mono font-bold tracking-widest">
+          O REGÍSTRATE CON EMAIL
         </span>
       </div>
     </div>
 
     <!-- Register Form -->
     <form class="space-y-5" @submit.prevent="onSubmit">
-      <div class="space-y-1.5">
-        <label class="text-xs font-medium text-zinc-300 ml-1">Nombre completo</label>
-        <div class="relative">
-          <input
-            v-model="form.fullName"
-            type="text"
-            placeholder="Juan Pérez"
-            class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 pl-10 text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-sm"
-            autocomplete="name"
-            required
-          />
-          <UIcon name="i-lucide-user" class="absolute left-3 top-3.5 w-4 h-4 text-zinc-500" />
-        </div>
+      <div class="space-y-2">
+        <label class="text-[10px] font-mono font-bold tracking-widest uppercase text-black">
+          Nombre Completo
+        </label>
+        <input
+          v-model="form.fullName"
+          type="text"
+          placeholder="Juan Pérez"
+          class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          autocomplete="name"
+          required
+        />
       </div>
 
-      <div class="space-y-1.5">
-        <label class="text-xs font-medium text-zinc-300 ml-1">Email</label>
-        <div class="relative">
-          <input
-            v-model="form.email"
-            type="email"
-            placeholder="tu@email.com"
-            class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 pl-10 text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-sm"
-            autocomplete="email"
-            required
-          />
-          <UIcon name="i-lucide-mail" class="absolute left-3 top-3.5 w-4 h-4 text-zinc-500" />
-        </div>
+      <div class="space-y-2">
+        <label class="text-[10px] font-mono font-bold tracking-widest uppercase text-black">
+          Email
+        </label>
+        <input
+          v-model="form.email"
+          type="email"
+          placeholder="tu@email.com"
+          class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          autocomplete="email"
+          required
+        />
       </div>
 
-      <div class="space-y-1.5">
-        <label class="text-xs font-medium text-zinc-300 ml-1">Contraseña</label>
-        <div class="relative">
-          <input
-            v-model="form.password"
-            type="password"
-            placeholder="Mínimo 8 caracteres"
-            class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 pl-10 text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-sm"
-            autocomplete="new-password"
-            required
-            minlength="8"
-          />
-          <UIcon name="i-lucide-lock" class="absolute left-3 top-3.5 w-4 h-4 text-zinc-500" />
-        </div>
+      <div class="space-y-2">
+        <label class="text-[10px] font-mono font-bold tracking-widest uppercase text-black">
+          Contraseña
+        </label>
+        <input
+          v-model="form.password"
+          type="password"
+          placeholder="Mínimo 8 caracteres"
+          class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          autocomplete="new-password"
+          required
+          minlength="8"
+        />
         
         <!-- Password strength indicator -->
         <div v-if="form.password" class="pt-2 flex items-center gap-3">
-          <div class="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div class="flex-1 h-2 bg-gray-200 border border-black overflow-hidden">
             <div
               class="h-full transition-all duration-300"
               :class="passwordStrength.color"
               :style="{ width: `${passwordStrength.percentage}%` }"
-            />
+            ></div>
           </div>
-          <span class="text-xs font-medium text-zinc-400 w-12 text-right">
+          <span class="text-[10px] font-mono font-bold text-gray-600 w-16 text-right uppercase">
             {{ passwordStrength.label }}
           </span>
         </div>
       </div>
 
-      <div class="flex items-start gap-3 pt-1">
+      <div class="flex items-start gap-3 pt-2">
         <div class="flex h-5 items-center">
           <input
             id="terms"
             v-model="form.acceptTerms"
             type="checkbox"
             required
-            class="h-4 w-4 rounded border-zinc-700 bg-zinc-800 text-indigo-500 focus:ring-indigo-500/20"
-          >
+            class="h-5 w-5 border-2 border-black bg-white checked:bg-black checked:border-black focus:ring-2 focus:ring-black/20 cursor-pointer"
+          />
         </div>
-        <label for="terms" class="text-xs text-zinc-400">
+        <label for="terms" class="text-xs text-gray-600 font-medium leading-tight">
           Acepto los
           <NuxtLink
             :to="localePath('/terms')"
             target="_blank"
-            class="text-indigo-400 hover:text-indigo-300 transition-colors underline decoration-indigo-500/30"
+            class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
           >
             Términos de Uso
           </NuxtLink>
@@ -192,33 +215,43 @@ async function registerWithGoogle() {
           <NuxtLink
             :to="localePath('/privacy')"
             target="_blank"
-            class="text-indigo-400 hover:text-indigo-300 transition-colors underline decoration-indigo-500/30"
+            class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
           >
             Política de Privacidad
           </NuxtLink>
         </label>
       </div>
 
-      <button
+      <UiButton
         type="submit"
-        class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:shadow-lg hover:shadow-indigo-500/20 text-white font-medium transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
-        :disabled="isLoading || !form.acceptTerms"
-        :class="(!form.acceptTerms || isLoading) ? 'opacity-50 cursor-not-allowed' : ''"
+        variant="solid"
+        size="lg"
+        block
+        :shadow="true"
+        :disabled="loading || !form.acceptTerms"
+        :class="(!form.acceptTerms || loading) ? 'opacity-50 cursor-not-allowed' : ''"
       >
-        <UIcon v-if="isLoading" name="i-lucide-loader-2" class="w-4 h-4 animate-spin" />
-        {{ isLoading ? 'Creando cuenta...' : 'Crear Cuenta Gratis' }}
-      </button>
+        <UiIcon v-if="loading" name="refresh" size="sm" class="animate-spin" />
+        {{ loading ? 'CREANDO CUENTA...' : 'CREAR CUENTA GRATIS' }}
+      </UiButton>
     </form>
+    </div> <!-- End of !isSuccess -->
 
     <!-- Login link -->
-    <p class="mt-8 text-center text-sm text-zinc-500">
+    <p class="mt-8 text-center text-sm text-gray-600 font-medium">
       ¿Ya tienes cuenta?
       <NuxtLink
         :to="localePath('/auth/login')"
-        class="font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+        class="font-black text-black underline decoration-2 hover:bg-black hover:text-white transition-colors px-1"
       >
         Inicia sesión
       </NuxtLink>
     </p>
   </div>
 </template>
+
+<style scoped>
+.mono-label {
+  font-family: 'Roboto Mono', monospace;
+}
+</style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Global setup
+// Global setup - Fonts are managed by @nuxt/fonts
 </script>
 
 <template>
