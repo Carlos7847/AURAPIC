@@ -4,12 +4,14 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Restablecer Contraseña',
+  title: 'Restablecer Contraseña — AuraPic',
+  description: 'Crea una nueva contraseña para tu cuenta.',
   robots: 'noindex'
 })
 
 const localePath = useLocalePath()
 const route = useRoute()
+const { resetPassword, loading, error: authError } = useAuth()
 
 const token = computed(() => route.query.token as string | undefined)
 
@@ -18,7 +20,6 @@ const form = reactive({
   confirmPassword: ''
 })
 
-const isLoading = ref(false)
 const isSuccess = ref(false)
 const errorMessage = ref('')
 
@@ -55,15 +56,13 @@ async function onSubmit() {
     return
   }
 
-  isLoading.value = true
   errorMessage.value = ''
 
   try {
-    // TODO: Implement actual password reset
-    console.log('Resetting password with token:', token.value)
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await resetPassword({
+      token: token.value,
+      newPassword: form.password
+    })
 
     isSuccess.value = true
 
@@ -71,12 +70,17 @@ async function onSubmit() {
     setTimeout(() => {
       navigateTo(localePath('/auth/login'))
     }, 3000)
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Error al restablecer la contraseña'
-  } finally {
-    isLoading.value = false
+  } catch (err: any) {
+    errorMessage.value = authError.value || 'Error al restablecer la contraseña'
   }
 }
+
+// Watch for auth errors
+watch(authError, (newError) => {
+  if (newError) {
+    errorMessage.value = newError
+  }
+})
 </script>
 
 <template>
@@ -192,7 +196,7 @@ async function onSubmit() {
           type="submit"
           size="lg"
           block
-          :loading="isLoading"
+          :loading="loading"
           :disabled="!form.password || !form.confirmPassword || !passwordsMatch"
         >
           Restablecer Contraseña

@@ -1,5 +1,18 @@
 <script setup lang="ts">
 const localePath = useLocalePath()
+const { user: authUser, logout: authLogout } = useAuth()
+
+// Map auth user to dashboard display format
+const user = computed(() => ({
+  fullName: authUser.value?.fullName || 'Usuario',
+  email: authUser.value?.email || '',
+  creditsRemaining: authUser.value?.credits || 0,
+  avatar: null
+}))
+
+async function logout() {
+  await authLogout()
+}
 </script>
 
 <template>
@@ -15,7 +28,6 @@ const localePath = useLocalePath()
           </div>
           <div class="leading-tight">
             <h1 class="font-black text-lg tracking-tight">AURAPIC</h1>
-            <!-- <p class="text-[10px] text-gray-500 font-bold tracking-widest uppercase">Industrial<br/>Photography</p> -->
           </div>
         </div>
         
@@ -76,49 +88,74 @@ const localePath = useLocalePath()
 
     <!-- Main Content Area -->
     <main class="flex-1 flex flex-col bg-white min-w-0">
-      <!-- Header -->
-      <header class="h-20 border-b border-gray-200 flex items-center justify-between px-8 bg-gray-50 sticky top-0 z-10">
-        <!-- Left: Page Title -->
-        <h2 class="text-base font-medium text-gray-600">Dashboard</h2>
-        
-        <!-- Right: User Controls -->
-        <div class="flex items-center gap-3">
-          <!-- Credits Badge -->
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
-            <span class="material-symbols-outlined text-amber-500 text-lg" style="font-variation-settings: 'FILL' 1">
-              toll
-            </span>
-            <span class="text-sm font-semibold text-gray-900">7 créditos</span>
+      <!-- Top header -->
+      <header class="sticky top-0 z-30 h-16 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-panel-transparent)]">
+        <div class="flex items-center justify-between h-full px-4 lg:px-6">
+          <div class="flex items-center gap-4">
+            <!-- Breadcrumb / Page title -->
+            <div class="hidden sm:block">
+              <h1 class="text-sm font-medium text-[var(--text-base)]">
+                <span class="text-[var(--text-primary)]"><slot name="title">Dashboard</slot></span>
+              </h1>
+            </div>
           </div>
-          
-          <!-- Notifications Bell with Badge -->
-          <div class="relative">
-            <button class="w-9 h-9 rounded-full bg-white hover:bg-gray-100 flex items-center justify-center transition-colors border border-gray-200">
-              <span class="material-symbols-outlined text-gray-600 text-lg">
-                notifications
+
+          <div class="flex items-center gap-4">
+            <!-- Credits indicator -->
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-amber-500/20 bg-amber-500/5">
+              <UIcon name="i-lucide-coins" class="w-3.5 h-3.5 text-amber-500" />
+              <span class="text-xs font-medium text-amber-500">
+                {{ user.creditsRemaining }} créditos
               </span>
+            </div>
+
+            <!-- Notifications (Placeholder) -->
+            <button class="relative p-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors">
+              <UIcon name="i-lucide-bell" class="w-5 h-5" />
+              <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 border border-[var(--bg-panel)]" />
             </button>
-            <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-              3
-            </span>
-          </div>
-          
-          <!-- Settings Icon -->
-          <button class="w-9 h-9 rounded-full bg-white hover:bg-gray-100 flex items-center justify-center transition-colors border border-gray-200">
-            <span class="material-symbols-outlined text-gray-600 text-lg">
-              settings
-            </span>
-          </button>
-          
-          <!-- User Avatar + Info -->
-          <div class="flex items-center gap-2.5 pl-3 border-l border-gray-300">
-            <div class="w-9 h-9 rounded-full bg-purple-500 flex items-center justify-center text-white font-bold text-sm">
-              U
-            </div>
-            <div class="text-sm leading-tight">
-              <div class="font-semibold text-gray-900">Usuario Demo</div>
-              <div class="text-xs text-gray-500">usuario@example.com</div>
-            </div>
+            
+            <!-- Color Mode Toggle -->
+             <UColorModeButton />
+
+            <!-- User menu -->
+            <UPopover>
+              <button class="flex items-center gap-3 pl-1 pr-2 py-1 rounded-full hover:bg-[var(--bg-app)] transition-colors border border-transparent hover:border-[var(--border-subtle)]">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-sm font-medium text-white shadow-lg shadow-indigo-500/20">
+                  {{ user.fullName?.charAt(0) || 'U' }}
+                </div>
+                <div class="hidden md:block text-left">
+                  <p class="text-xs font-medium text-[var(--text-primary)]">{{ user.fullName }}</p>
+                  <p class="text-[10px] text-[var(--text-tertiary)] truncate max-w-[100px]">{{ user.email }}</p>
+                </div>
+                <UIcon name="i-lucide-chevron-down" class="w-4 h-4 text-[var(--text-tertiary)] hidden md:block" />
+              </button>
+              
+              <template #content>
+                 <div class="min-w-48 p-1 rounded-xl border border-[var(--border-subtle)] shadow-xl bg-[var(--bg-panel)]">
+                  <div class="px-3 py-2 border-b border-[var(--border-subtle)] mb-1">
+                    <p class="text-sm font-medium text-[var(--text-primary)]">{{ user.fullName }}</p>
+                    <p class="text-xs text-[var(--text-tertiary)]">{{ user.email }}</p>
+                  </div>
+                  
+                  <NuxtLink :to="localePath('/app/settings')" class="flex items-center gap-2 px-3 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-app)] rounded-lg transition-colors">
+                    <UIcon name="i-lucide-user" class="w-4 h-4" />
+                    Mi Perfil
+                  </NuxtLink>
+                  <NuxtLink :to="localePath('/app/settings/subscription')" class="flex items-center gap-2 px-3 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-app)] rounded-lg transition-colors">
+                    <UIcon name="i-lucide-credit-card" class="w-4 h-4" />
+                    Suscripción
+                  </NuxtLink>
+                  
+                  <div class="my-1 border-t border-[var(--border-subtle)]"></div>
+                  
+                  <button @click="logout" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-500/10 rounded-lg transition-colors">
+                    <UIcon name="i-lucide-log-out" class="w-4 h-4" />
+                    Cerrar Sesión
+                  </button>
+                </div>
+              </template>
+            </UPopover>
           </div>
         </div>
       </header>

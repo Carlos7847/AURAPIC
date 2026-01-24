@@ -20,6 +20,16 @@ const form = reactive({
 })
 
 const errorMessage = ref('')
+const fieldErrors = ref<Record<string, string>>({})
+
+function validateFieldLocal(field: 'fullName' | 'email' | 'password' | 'acceptTerms') {
+  const error = validateField(registerSchema, field, form[field])
+  if (error) {
+    fieldErrors.value[field] = error
+  } else {
+    delete fieldErrors.value[field]
+  }
+}
 
 // Password strength indicator
 const passwordStrength = computed(() => {
@@ -40,14 +50,21 @@ const passwordStrength = computed(() => {
 })
 
 const isSuccess = ref(false)
+const redirectTimeout = ref<NodeJS.Timeout | null>(null)
 
 async function onSubmit() {
-  if (!form.acceptTerms) {
-    errorMessage.value = 'Debes aceptar los términos y condiciones'
+  const result = validate(registerSchema, form)
+  
+  if (!result.success) {
+    fieldErrors.value = result.errors
+    // Show first error message in main alert if generic error is preferred, 
+    // or keep individual field errors. 
+    errorMessage.value = 'Por favor corrige los errores en el formulario'
     return
   }
 
   errorMessage.value = ''
+  fieldErrors.value = {}
 
   try {
     await register({
@@ -56,14 +73,20 @@ async function onSubmit() {
       password: form.password
     })
     
+    const registeredEmail = form.email
+    
+    form.fullName = ''
+    form.email = ''
+    form.password = ''
+    
     // Register success
     isSuccess.value = true
     
     // Redirect to login after delay with email pre-filled
-    setTimeout(() => {
+    redirectTimeout.value = setTimeout(() => {
       navigateTo({
         path: localePath('/auth/login'),
-        query: { email: form.email }
+        query: { email: registeredEmail }
       })
     }, 2000)
   }
@@ -81,6 +104,13 @@ async function registerWithGoogle() {
 watch(authError, (newError) => {
   if (newError) {
     errorMessage.value = newError
+  }
+})
+
+// Cleanup timeout on unmount to prevent memory leak
+onBeforeUnmount(() => {
+  if (redirectTimeout.value) {
+    clearTimeout(redirectTimeout.value)
   }
 })
 </script>
@@ -144,9 +174,20 @@ watch(authError, (newError) => {
           type="text"
           placeholder="Juan Pérez"
           class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          :class="{ 'border-red-500 bg-red-50': fieldErrors.fullName }"
           autocomplete="name"
+          minlength="2"
+          maxlength="100"
           required
+          aria-label="Nombre completo"
+          :aria-invalid="!!fieldErrors.fullName"
+          aria-describedby="fullName-error"
+          @blur="validateFieldLocal('fullName')"
+          @input="fieldErrors.fullName = ''"
         />
+        <span v-if="fieldErrors.fullName" id="fullName-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+          {{ fieldErrors.fullName }}
+        </span>
       </div>
 
       <div class="space-y-2">
@@ -158,9 +199,19 @@ watch(authError, (newError) => {
           type="email"
           placeholder="tu@email.com"
           class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          :class="{ 'border-red-500 bg-red-50': fieldErrors.email }"
           autocomplete="email"
+          maxlength="255"
           required
+          aria-label="Correo electrónico"
+          :aria-invalid="!!fieldErrors.email"
+          aria-describedby="email-error"
+          @blur="validateFieldLocal('email')"
+          @input="fieldErrors.email = ''"
         />
+        <span v-if="fieldErrors.email" id="email-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+          {{ fieldErrors.email }}
+        </span>
       </div>
 
       <div class="space-y-2">
@@ -172,10 +223,20 @@ watch(authError, (newError) => {
           type="password"
           placeholder="Mínimo 8 caracteres"
           class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          :class="{ 'border-red-500 bg-red-50': fieldErrors.password }"
           autocomplete="new-password"
           required
           minlength="8"
+          maxlength="128"
+          aria-label="Contraseña"
+          :aria-invalid="!!fieldErrors.password"
+          aria-describedby="password-error"
+          @blur="validateFieldLocal('password')"
+          @input="fieldErrors.password = ''"
         />
+        <span v-if="fieldErrors.password" id="password-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+          {{ fieldErrors.password }}
+        </span>
         
         <!-- Password strength indicator -->
         <div v-if="form.password" class="pt-2 flex items-center gap-3">

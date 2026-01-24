@@ -1,6 +1,6 @@
 <script setup lang="ts">
+
 const localePath = useLocalePath()
-const { scrollToSection } = useSmoothScroll()
 
 const productLinks = [
   { label: 'Engine', action: () => scrollToSection('hero') },

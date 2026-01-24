@@ -1,32 +1,38 @@
 <script setup lang="ts">
+import type { Job } from '~/composables/useJobs'
+
 definePageMeta({
   layout: 'dashboard'
 })
 
 useSeoMeta({
-  title: 'Estudio',
+  title: 'Estudio — AuraPic',
   robots: 'noindex'
 })
 
+// Composables
 const localePath = useLocalePath()
+const { uploadImage, validateFile, uploadProgress } = useUploads()
+const { createJob, pollJobStatus } = useJobs()
+const { fetchUserProfile } = useAuth() // To refresh credits after job
 
-// Upload state
+// State
 const uploadedFile = ref<File | null>(null)
 const uploadedPreview = ref<string | null>(null)
 const isDragging = ref(false)
 
 // Mode selection
-const selectedMode = ref('e-commerce-pro')
+const selectedMode = ref('ECOMMERCE_PRO')
 const modes = [
   {
-    id: 'e-commerce-pro',
+    id: 'ECOMMERCE_PRO',
     name: 'E-commerce Pro',
     description: 'Optimizado para fotos de producto con fondo profesional e iluminación perfecta.',
     icon: 'i-lucide-shopping-bag',
     available: true
   },
   {
-    id: 'portrait',
+    id: 'PORTRAIT_PRO',
     name: 'Retrato Profesional',
     description: 'Para fotos de perfil tipo LinkedIn o corporativas.',
     icon: 'i-lucide-user',
@@ -34,7 +40,7 @@ const modes = [
     comingSoon: true
   },
   {
-    id: 'passport',
+    id: 'PASSPORT',
     name: 'Foto Carnet/Pasaporte',
     description: 'Formato oficial con reglas específicas de tamaño.',
     icon: 'i-lucide-id-card',
@@ -45,11 +51,22 @@ const modes = [
 
 // Processing state
 const isProcessing = ref(false)
-const processingProgress = ref(0)
 const processingStatus = ref('')
-const processedResult = ref<string | null>(null)
+const processedJob = ref<Job | null>(null)
+const error = ref<string | null>(null)
 
-// Handle file upload
+// Computed
+const currentProgress = computed(() => {
+  if (uploadProgress.value) {
+    return Math.round(uploadProgress.value.percentage * 0.5) // First 50% is upload
+  }
+  if (isProcessing.value && !uploadProgress.value) {
+    return 75 // Processing state (50-100%)
+  }
+  return 0
+})
+
+// Methods
 function handleFileSelect(event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files && input.files[0]) {
@@ -65,81 +82,94 @@ function handleDrop(event: DragEvent) {
   }
 }
 
-function setFile(file: File) {
-  // Validate file type
-  if (!file.type.startsWith('image/')) {
-    console.error('Invalid file type')
-    return
+// VueUse helper for safe object URL management (handles auto-revoke)
+const objectUrl = useObjectUrl(uploadedFile)
+watch(objectUrl, (url) => {
+  if (url) {
+    uploadedPreview.value = url
+  } else {
+    uploadedPreview.value = null
   }
+})
 
-  // Validate file size (max 10MB)
-  if (file.size > 10 * 1024 * 1024) {
-    console.error('File too large')
+function setFile(file: File) {
+  error.value = null
+  
+  const validation = validateFile(file)
+  if (!validation.valid) {
+    error.value = validation.error || 'Archivo inválido'
     return
   }
 
   uploadedFile.value = file
-  uploadedPreview.value = URL.createObjectURL(file)
+  // Preview is handled by watcher
 }
 
 function removeFile() {
-  if (uploadedPreview.value) {
-    URL.revokeObjectURL(uploadedPreview.value)
-  }
   uploadedFile.value = null
-  uploadedPreview.value = null
-  processedResult.value = null
+  processedJob.value = null
+  error.value = null
+  isProcessing.value = false
+  // Preview cleanup is automatic via VueUse
 }
 
 async function startProcessing() {
   if (!uploadedFile.value) return
 
   isProcessing.value = true
-  processingProgress.value = 0
-  processingStatus.value = 'Subiendo imagen...'
+  error.value = null
+  processingStatus.value = 'Iniciando subida...'
 
   try {
-    // Simulate upload progress
-    for (let i = 0; i <= 30; i += 10) {
-      await new Promise(resolve => setTimeout(resolve, 200))
-      processingProgress.value = i
+    // 1. Upload Image
+    const { imageId } = await uploadImage(uploadedFile.value, 'input')
+    
+    // 2. Create Job
+    processingStatus.value = 'Creando trabajo...'
+    const job = await createJob({
+      imageId,
+      mode: selectedMode.value,
+      prompt: '' // Optional for now
+    })
+
+    // 3. Poll Status
+    processingStatus.value = 'Procesando con IA...'
+    const completedJob = await pollJobStatus(job.id, (updatedJob) => {
+        // Optional: Update detailed status if backend provides it
+    })
+
+    if (completedJob.status === 'completed') {
+       processedJob.value = completedJob
+       processingStatus.value = '¡Completado!'
+       // Refresh user credits
+       fetchUserProfile() 
+    } else {
+        throw new Error(completedJob.errorMessage || 'El procesamiento falló')
     }
 
-    processingStatus.value = 'Analizando imagen...'
-    for (let i = 30; i <= 60; i += 10) {
-      await new Promise(resolve => setTimeout(resolve, 300))
-      processingProgress.value = i
-    }
-
-    processingStatus.value = 'Aplicando mejoras con IA...'
-    for (let i = 60; i <= 90; i += 10) {
-      await new Promise(resolve => setTimeout(resolve, 400))
-      processingProgress.value = i
-    }
-
-    processingStatus.value = 'Finalizando...'
-    await new Promise(resolve => setTimeout(resolve, 500))
-    processingProgress.value = 100
-
-    // TODO: Replace with actual API response
-    processedResult.value = uploadedPreview.value
-    processingStatus.value = '¡Completado!'
-  } catch (error) {
-    console.error('Processing error:', error)
-    processingStatus.value = 'Error al procesar'
+  } catch (err: any) {
+    console.error('Processing error:', err)
+    error.value = err.message || 'Error desconocido al procesar'
   } finally {
     isProcessing.value = false
   }
 }
 
 function downloadResult() {
-  if (!processedResult.value) return
-  console.log('Downloading result...')
+  if (!processedJob.value?.resultUrl) return
+  
+  // Create a temporary link to download
+  const link = document.createElement('a')
+  link.href = processedJob.value.resultUrl
+  link.target = '_blank'
+  link.download = `aurapic-result-${processedJob.value.id}.png`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
 }
 
 function startNewImage() {
   removeFile()
-  processingProgress.value = 0
   processingStatus.value = ''
 }
 </script>
@@ -164,7 +194,7 @@ function startNewImage() {
         <div class="flex-1 h-px bg-white/10 max-w-16" />
         <div
           class="flex items-center gap-2"
-          :class="uploadedFile && !processedResult ? 'text-indigo-400' : processedResult ? 'text-indigo-400' : 'text-zinc-500'"
+          :class="uploadedFile && !processedJob ? 'text-indigo-400' : processedJob ? 'text-indigo-400' : 'text-zinc-500'"
         >
           <div
             class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors"
@@ -177,17 +207,29 @@ function startNewImage() {
         <div class="flex-1 h-px bg-white/10 max-w-16" />
         <div
           class="flex items-center gap-2"
-          :class="processedResult ? 'text-indigo-400' : 'text-zinc-500'"
+          :class="processedJob ? 'text-indigo-400' : 'text-zinc-500'"
         >
           <div
             class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors"
-            :class="processedResult ? 'bg-indigo-500 text-white' : 'bg-white/5 text-zinc-500 border border-white/10'"
+            :class="processedJob ? 'bg-indigo-500 text-white' : 'bg-white/5 text-zinc-500 border border-white/10'"
           >
             3
           </div>
           <span class="font-medium text-sm">Descargar</span>
         </div>
       </div>
+
+      <!-- Error Alert -->
+      <UAlert
+        v-if="error"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-alert-circle"
+        :title="error"
+        class="mb-6"
+        :close-button="{ icon: 'i-lucide-x', color: 'error', variant: 'link' }"
+        @close="error = null"
+      />
 
       <!-- Step 1: Upload -->
       <div
@@ -224,7 +266,7 @@ function startNewImage() {
       </div>
 
       <!-- Step 2: Configure & Process -->
-      <div v-else-if="!processedResult" class="space-y-6">
+      <div v-else-if="!processedJob" class="space-y-6">
         <!-- Preview -->
         <div class="glass-panel p-6">
           <div class="flex flex-col md:flex-row items-start gap-8">
@@ -330,7 +372,7 @@ function startNewImage() {
           >
             <UIcon v-if="!isProcessing" name="i-lucide-sparkles" class="w-5 h-5" />
             <UIcon v-else name="i-lucide-loader-2" class="w-5 h-5 animate-spin" />
-            {{ isProcessing ? processingStatus : 'Procesar Imagen' }}
+            {{ isProcessing ? processingStatus : 'Procesar Imagen (1 Crédito)' }}
           </button>
         </div>
 
@@ -342,13 +384,13 @@ function startNewImage() {
             </div>
             <div class="flex-1">
               <p class="font-medium text-white mb-1">{{ processingStatus }}</p>
-              <p class="text-sm text-zinc-500">{{ processingProgress }}% completado</p>
+              <p class="text-sm text-zinc-500">{{ currentProgress }}% completado</p>
             </div>
           </div>
           <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
             <div
               class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-300"
-              :style="{ width: `${processingProgress}%` }"
+              :style="{ width: `${currentProgress}%` }"
             />
           </div>
         </div>
@@ -388,7 +430,7 @@ function startNewImage() {
               <div class="relative rounded-2xl overflow-hidden border border-indigo-500/30 aspect-square bg-gradient-to-br from-indigo-500/5 to-violet-500/5 shadow-2xl shadow-indigo-500/10">
                  <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20" />
                 <img
-                  :src="processedResult!"
+                  :src="processedJob?.resultUrl || ''"
                   alt="Resultado"
                   class="w-full h-full object-contain p-4 relative z-10 group-hover:scale-105 transition-transform duration-500"
                 >

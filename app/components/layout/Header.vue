@@ -1,6 +1,6 @@
 <script setup lang="ts">
+
 const localePath = useLocalePath()
-const { scrollToSection } = useSmoothScroll()
 
 const navItems = [
   { label: 'Engine', section: 'features' },

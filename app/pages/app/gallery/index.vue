@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Job } from '~/composables/useJobs'
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -9,93 +11,41 @@ useSeoMeta({
 })
 
 const localePath = useLocalePath()
+const { jobs, fetchJobs, cancelJob, loading } = useJobs()
 
 // Filter state
 const statusFilter = ref('all')
 const sortBy = ref('newest')
 
-// Mock gallery data - TODO: Replace with API
-const allImages = ref([
-  {
-    id: '1',
-    name: 'producto-zapatos-001.jpg',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'completed',
-    createdAt: new Date(Date.now() - 1000 * 60 * 30)
-  },
-  {
-    id: '2',
-    name: 'bolso-cuero-marron.png',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'completed',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-  },
-  {
-    id: '3',
-    name: 'reloj-elegante.jpg',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'processing',
-    createdAt: new Date(Date.now() - 1000 * 60 * 5)
-  },
-  {
-    id: '4',
-    name: 'gafas-sol-premium.jpg',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'completed',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
-  },
-  {
-    id: '5',
-    name: 'camiseta-blanca.png',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'failed',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48)
-  },
-  {
-    id: '6',
-    name: 'auriculares-wireless.jpg',
-    originalUrl: null,
-    resultUrl: null,
-    mode: 'E-commerce Pro',
-    status: 'completed',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 72)
-  }
-])
+// Initial fetch
+onMounted(() => {
+  fetchJobs({ limit: 100 })
+})
 
-// Filtered and sorted images
+// Filtered and sorted images (mapped from Jobs)
 const filteredImages = computed(() => {
-  let images = [...allImages.value]
+  let items = [...jobs.value]
 
   // Filter by status
   if (statusFilter.value !== 'all') {
-    images = images.filter(img => img.status === statusFilter.value)
+    items = items.filter(job => job.status === statusFilter.value)
   }
 
   // Sort
   if (sortBy.value === 'newest') {
-    images.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
   } else {
-    images.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
   }
 
-  return images
+  return items
 })
 
 // Selected image for modal
-const selectedImage = ref<typeof allImages.value[0] | null>(null)
+const selectedImage = ref<Job | null>(null)
 const isPreviewOpen = ref(false)
 
-function openPreview(image: typeof allImages.value[0]) {
+function openPreview(image: Job) {
   selectedImage.value = image
   isPreviewOpen.value = true
 }
@@ -105,13 +55,13 @@ function closePreview() {
   selectedImage.value = null
 }
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString('es-ES', {
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit'
-  })
+  }) // Fixed date parsing
 }
 
 function getStatusConfig(status: string) {
@@ -127,21 +77,29 @@ function getStatusConfig(status: string) {
   }
 }
 
-function downloadImage(image: typeof allImages.value[0]) {
-  // TODO: Implement actual download
-  console.log('Downloading:', image.name)
+function downloadImage(job: Job) {
+  if (job.resultUrl) {
+    window.open(job.resultUrl, '_blank')
+  }
 }
 
-function deleteImage(image: typeof allImages.value[0]) {
-  // TODO: Implement actual delete with confirmation
-  console.log('Deleting:', image.id)
-  allImages.value = allImages.value.filter(img => img.id !== image.id)
-  closePreview()
+async function deleteImage(job: Job) {
+  if (confirm('¿Estás seguro de que deseas eliminar este trabajo?')) {
+    await cancelJob(job.id)
+    fetchJobs({ limit: 100 }) // Refresh list
+    closePreview()
+  }
 }
 
-function retryImage(image: typeof allImages.value[0]) {
-  // TODO: Implement retry processing
-  console.log('Retrying:', image.id)
+async function retryImage(job: Job) {
+  // Retry logic not yet implemented in backend usually, requires creating new job
+  alert('Función de reintento pronto disponible. Por favor crea una nueva imagen.')
+}
+
+// Helper to get a display name
+function getJobName(job: Job) {
+  // If we had input filename validation, we would use it. Falling back to ID or Mode.
+  return job.prompt || `${job.mode || 'Imagen'} - ${job.id.slice(0, 6)}`
 }
 </script>
 
@@ -196,9 +154,14 @@ function retryImage(image: typeof allImages.value[0]) {
       </div>
     </div>
 
+    <!-- Loading State -->
+    <div v-if="loading && jobs.length === 0" class="glass-panel p-16 text-center flex items-center justify-center">
+       <UIcon name="i-lucide-loader-2" class="w-10 h-10 text-indigo-500 animate-spin" />
+    </div>
+
     <!-- Empty state -->
     <div
-      v-if="filteredImages.length === 0"
+      v-else-if="filteredImages.length === 0"
       class="glass-panel p-16 text-center"
     >
       <div class="w-20 h-20 mx-auto mb-6 bg-white/5 rounded-full flex items-center justify-center">
@@ -228,16 +191,24 @@ function retryImage(image: typeof allImages.value[0]) {
       >
         <!-- Thumbnail -->
         <div class="aspect-square bg-zinc-900/50 flex items-center justify-center relative overflow-hidden">
-          <UIcon name="i-lucide-image" class="w-12 h-12 text-zinc-700" />
+          
+          <!-- Show result url if available, else placeholder icon -->
+          <img 
+            v-if="image.resultUrl" 
+            :src="image.resultUrl" 
+            class="w-full h-full object-cover transition-transform group-hover:scale-105"
+            loading="lazy"
+          />
+          <UIcon v-else name="i-lucide-image" class="w-12 h-12 text-zinc-700" />
 
           <!-- Status overlay -->
           <div
-            v-if="image.status === 'processing'"
+            v-if="image.status === 'processing' || image.status === 'queued'"
             class="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm"
           >
             <div class="text-center text-white">
               <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto mb-2 text-indigo-400" />
-              <span class="text-sm font-medium">Procesando...</span>
+              <span class="text-sm font-medium">{{ image.status === 'queued' ? 'En Cola' : 'Procesando...' }}</span>
             </div>
           </div>
 
@@ -246,7 +217,12 @@ function retryImage(image: typeof allImages.value[0]) {
              <button title="Ver" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white">
                <UIcon name="i-lucide-eye" class="w-5 h-5" />
              </button>
-             <button title="Descargar" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white" @click.stop="downloadImage(image)">
+             <button 
+                v-if="image.resultUrl"
+                title="Descargar" 
+                class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white" 
+                @click.stop="downloadImage(image)"
+            >
                <UIcon name="i-lucide-download" class="w-5 h-5" />
              </button>
           </div>
@@ -255,7 +231,7 @@ function retryImage(image: typeof allImages.value[0]) {
         <!-- Info -->
         <div class="p-4 border-t border-white/5">
           <p class="text-sm font-medium text-white truncate mb-2">
-            {{ image.name }}
+            {{ getJobName(image) }}
           </p>
           <div class="flex items-center justify-between">
             <span class="text-xs text-zinc-500">{{ formatDate(image.createdAt) }}</span>
@@ -278,7 +254,7 @@ function retryImage(image: typeof allImages.value[0]) {
           <div class="flex items-center justify-between p-6 border-b border-white/10">
             <div>
               <h3 class="text-lg font-semibold text-white">
-                {{ selectedImage.name }}
+                {{ getJobName(selectedImage) }}
               </h3>
               <p class="text-sm text-zinc-500">
                 {{ selectedImage.mode }} • {{ formatDate(selectedImage.createdAt) }}
@@ -307,7 +283,8 @@ function retryImage(image: typeof allImages.value[0]) {
              <!-- Background pattern -->
              <div class="absolute inset-0 opacity-10" style="background-image: linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;" />
              
-            <UIcon name="i-lucide-image" class="w-32 h-32 text-zinc-800 relative z-10" />
+             <img v-if="selectedImage.resultUrl" :src="selectedImage.resultUrl" class="max-w-full max-h-full object-contain relative z-10 shadow-2xl" />
+             <UIcon v-else name="i-lucide-image" class="w-32 h-32 text-zinc-800 relative z-10" />
           </div>
 
           <!-- Footer/Actions -->
@@ -329,7 +306,7 @@ function retryImage(image: typeof allImages.value[0]) {
                 Reintentar
               </button>
               <button
-                v-if="selectedImage.status === 'completed'"
+                v-if="selectedImage.status === 'completed' && selectedImage.resultUrl"
                 class="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors text-sm font-medium flex items-center gap-2 shadow-lg shadow-indigo-500/20"
                 @click="downloadImage(selectedImage)"
               >

@@ -1,11 +1,14 @@
 import type { Ref } from "vue";
+import { STORAGE_KEYS, ERROR_MESSAGES } from "~/constants";
+
+// ============================================================================
+// TYPES & INTERFACES
+// ============================================================================
 
 export interface User {
-  id?: string;
   userId: string;
   email: string;
   role: string;
-  // Optional/Computed fields
   fullName?: string;
   credits?: number;
 }
@@ -26,10 +29,33 @@ export interface RegisterData {
   password: string;
 }
 
-export interface AuthResponse {
-  user: User;
-  tokens: AuthTokens;
+export interface ForgotPasswordData {
+  email: string;
 }
+
+export interface ResetPasswordData {
+  token: string;
+  newPassword: string;
+}
+
+export interface ApiError extends Error {
+  statusCode?: number;
+  data?: unknown;
+}
+
+// ============================================================================
+// MODULE-LEVEL VARIABLES (Singleton Pattern)
+// ============================================================================
+
+/**
+ * Singleton promise for token refresh to prevent race conditions
+ * When multiple concurrent requests get 401, they all share the same refresh attempt
+ */
+let refreshPromise: Promise<boolean> | null = null;
+
+// ============================================================================
+// COMPOSABLE
+// ============================================================================
 
 export const useAuth = () => {
   const config = useRuntimeConfig();
@@ -37,84 +63,92 @@ export const useAuth = () => {
   const localePath = useLocalePath();
 
   // State
-  const user: Ref<User | null> = useState("auth:user", () => null);
-  const accessToken: Ref<string | null> = useState(
-    "auth:accessToken",
-    () => null,
-  );
-  const refreshToken: Ref<string | null> = useState(
-    "auth:refreshToken",
-    () => null,
-  );
+  const user = useState<User | null>("auth:user", () => null);
+  const accessToken = useState<string | null>("auth:accessToken", () => null);
+  const refreshToken = useState<string | null>("auth:refreshToken", () => null);
   const loading = ref(false);
-  const error: Ref<string | null> = ref(null);
+  const error = ref<string | null>(null);
 
-  // Computed
   const isAuthenticated = computed(() => !!user.value && !!accessToken.value);
   const isAdmin = computed(() => user.value?.role === "ADMIN");
 
   /**
-   * API call helper with automatic token refresh
+   * Store tokens in localStorage
+   * @private
    */
-  const apiCall = async <T>(
-    endpoint: string,
-    options: RequestInit = {},
-  ): Promise<T> => {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(options.headers as Record<string, string>),
-    };
+  const storeTokens = (tokens: AuthTokens): void => {
+    if (!process.client) return;
 
-    // Add auth token if available
-    if (accessToken.value) {
-      headers.Authorization = `Bearer ${accessToken.value}`;
-    }
-
-    try {
-      const response = await fetch(`${config.public.apiBase}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      // Handle 401 - Try to refresh token
-      if (response.status === 401 && refreshToken.value) {
-        const refreshed = await refreshAccessToken();
-        if (refreshed) {
-          // Retry request with new token
-          headers.Authorization = `Bearer ${accessToken.value}`;
-          const retryResponse = await fetch(
-            `${config.public.apiBase}${endpoint}`,
-            {
-              ...options,
-              headers,
-            },
-          );
-
-          if (!retryResponse.ok) {
-            throw new Error("Request failed after token refresh");
-          }
-
-          return await retryResponse.json();
-        } else {
-          // Refresh failed, logout
-          await logout();
-          throw new Error("Session expired. Please login again.");
-        }
-      }
-
-      if (!response.ok) {
-        const errorData = await response
-          .json()
-          .catch(() => ({ message: "Unknown error" }));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (err: any) {
-      console.error("API call error:", err);
-      throw err;
-    }
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
   };
+
+  /**
+   * Clear tokens from localStorage
+   * @private
+   */
+  const clearTokens = (): void => {
+    if (!process.client) return;
+
+    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+  };
+
+  /**
+   * Clear all auth state
+   * @private
+   */
+  const clearAuthState = (): void => {
+    user.value = null;
+    accessToken.value = null;
+    refreshToken.value = null;
+    clearTokens();
+  };
+
+  /**
+   * Get user display name with fallback to email username
+   * @private
+   */
+  const getUserDisplayName = (profile: {
+    fullName?: string;
+    email: string;
+  }): string => {
+    return profile.fullName ?? profile.email.split("@")[0] ?? "No name";
+  };
+
+  /**
+   * Higher-Order Function to wrap auth methods with loading/error handling
+   * @private
+   */
+  function withLoadingAndError<TArgs extends any[], TReturn>(
+    fn: (...args: TArgs) => Promise<TReturn>,
+    errorMessage: string,
+  ): (...args: TArgs) => Promise<TReturn> {
+    return async (...args: TArgs): Promise<TReturn> => {
+      loading.value = true;
+      error.value = null;
+
+      try {
+        return await fn(...args);
+      } catch (err) {
+        const apiError = err as Error;
+        error.value = apiError.message || errorMessage;
+        throw err;
+      } finally {
+        loading.value = false;
+      }
+    };
+  }
+
+  // ============================================================================
+  // API HELPER
+  // ============================================================================
+
+  const api = useApi();
+
+  // ============================================================================
+  // AUTH METHODS
+  // ============================================================================
 
   /**
    * Register new user
@@ -124,16 +158,13 @@ export const useAuth = () => {
     error.value = null;
 
     try {
-      // Backend returns only { id, email }, NOT tokens
-      await apiCall<{ id: string; email: string }>("/auth/register", {
+      await api.request<{ id: string; email: string }>("/auth/register", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: data,
       });
-
-      // We do NOT simulate login here anymore strictly adhering to backend flow.
-      // The UI will handle the redirect.
-    } catch (err: any) {
-      error.value = err.message || "Error al crear cuenta";
+    } catch (err) {
+      const apiError = err as ApiError;
+      error.value = apiError.message || ERROR_MESSAGES.REGISTER;
       throw err;
     } finally {
       loading.value = false;
@@ -148,28 +179,25 @@ export const useAuth = () => {
     error.value = null;
 
     try {
-      // Backend returns directly only tokens { accessToken, refreshToken }
-      const response = await apiCall<AuthTokens>("/auth/login", {
+      // Get tokens from backend
+      const tokens = await api.request<AuthTokens>("/auth/login", {
         method: "POST",
-        body: JSON.stringify(credentials),
+        body: credentials,
       });
 
-      // Save tokens first
-      accessToken.value = response.accessToken;
-      refreshToken.value = response.refreshToken;
+      // Save tokens to state and storage
+      accessToken.value = tokens.accessToken;
+      refreshToken.value = tokens.refreshToken;
+      storeTokens(tokens);
 
-      if (process.client) {
-        localStorage.setItem("aurapic_access_token", response.accessToken);
-        localStorage.setItem("aurapic_refresh_token", response.refreshToken);
-      }
-
-      // Now fetch user profile separately since login response doesn't include it
+      // Fetch user profile
       await fetchUserProfile();
 
       // Redirect to app
       await router.push(localePath("/app"));
-    } catch (err: any) {
-      error.value = err.message || "Error al iniciar sesión";
+    } catch (err) {
+      const apiError = err as ApiError;
+      error.value = apiError.message || ERROR_MESSAGES.LOGIN;
       throw err;
     } finally {
       loading.value = false;
@@ -181,63 +209,73 @@ export const useAuth = () => {
    */
   async function logout(): Promise<void> {
     try {
-      // Call backend logout endpoint (optional)
-      if (accessToken.value) {
-        await apiCall("/auth/logout", {
-          method: "POST",
-        }).catch(() => {
-          // Ignore errors on logout
-        });
+      // Call backend logout endpoint
+      if (refreshToken.value) {
+        await api
+          .request("/auth/logout", {
+            method: "POST",
+            body: { refreshToken: refreshToken.value },
+          })
+          .catch((err) => {
+            console.warn(
+              "[Logout] Failed to invalidate session on backend:",
+              err,
+            );
+            // Continue with local logout anyway
+          });
       }
     } finally {
-      // Clear state
-      user.value = null;
-      accessToken.value = null;
-      refreshToken.value = null;
-
-      // Clear localStorage
-      if (process.client) {
-        localStorage.removeItem("aurapic_access_token");
-        localStorage.removeItem("aurapic_refresh_token");
-      }
-
-      // Redirect to home
+      clearAuthState();
       await router.push(localePath("/"));
     }
   }
 
   /**
-   * Refresh access token
+   * Refresh access token with singleton pattern to prevent race conditions
+   * If a refresh is already in progress, subsequent calls will await the same promise
    */
   async function refreshAccessToken(): Promise<boolean> {
     if (!refreshToken.value) return false;
 
-    try {
-      const response = await fetch(`${config.public.apiBase}/auth/refresh`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ refreshToken: refreshToken.value }),
-      });
-
-      if (!response.ok) {
-        return false;
-      }
-
-      const data = await response.json();
-      accessToken.value = data.accessToken;
-
-      // Update localStorage
-      if (process.client) {
-        localStorage.setItem("aurapic_access_token", data.accessToken);
-      }
-
-      return true;
-    } catch (err) {
-      console.error("Token refresh failed:", err);
-      return false;
+    // If refresh is already in progress, return existing promise
+    if (refreshPromise) {
+      console.log(
+        "[Auth] Token refresh already in progress, reusing existing promise",
+      );
+      return refreshPromise;
     }
+
+    // Create new refresh promise
+    refreshPromise = (async () => {
+      try {
+        const response = await fetch(`${config.public.apiBase}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: refreshToken.value }),
+        });
+
+        if (!response.ok) return false;
+
+        const data = await response.json();
+
+        // Update tokens
+        accessToken.value = data.accessToken;
+        refreshToken.value = data.refreshToken;
+
+        // Update storage
+        storeTokens(data);
+
+        return true;
+      } catch (err) {
+        console.error("[Token Refresh Error]", err);
+        return false;
+      } finally {
+        // Clear promise to allow future refreshes
+        refreshPromise = null;
+      }
+    })();
+
+    return refreshPromise;
   }
 
   /**
@@ -245,64 +283,87 @@ export const useAuth = () => {
    */
   async function fetchUserProfile(): Promise<void> {
     try {
-      const profile = await apiCall<User>("/auth/profile");
-      // Map backend fields to frontend model
+      const profile = await api.request<User>("/auth/profile");
+
+      // Map backend response to user state
       user.value = {
-        ...profile,
-        fullName: profile.email.split("@")[0], // Default name from email
-        credits: 10, // Default credits until billing integration
-        id: profile.userId,
+        userId: profile.userId,
+        email: profile.email,
+        role: profile.role,
+        fullName: getUserDisplayName(profile), // Use consolidated helper
+        credits: profile.credits ?? 0,
       };
     } catch (err) {
-      console.error("Failed to fetch user profile:", err);
-      throw err;
-    }
-  }
-
-  /**
-   * Initialize auth from storage (for SSR/client hydration)
-   */
-  function initAuth(): void {
-    if (process.client) {
-      const storedAccessToken = localStorage.getItem("aurapic_access_token");
-      const storedRefreshToken = localStorage.getItem("aurapic_refresh_token");
-
-      if (storedAccessToken && storedRefreshToken) {
-        accessToken.value = storedAccessToken;
-        refreshToken.value = storedRefreshToken;
-
-        // Fetch user profile
-        fetchUserProfile().catch(() => {
-          // If fetch fails, clear tokens
-          logout();
-        });
-      }
+      console.error("[Profile Fetch Error]", err);
+      throw new Error(ERROR_MESSAGES.PROFILE_FETCH);
     }
   }
 
   /**
    * Verify email with token
+   * Using HOF for DRY code
    */
-  async function verifyEmail(token: string): Promise<void> {
-    loading.value = true;
-    error.value = null;
+  const verifyEmail = withLoadingAndError(async (token: string) => {
+    await api.request<{ message: string }>("/auth/verify-email", {
+      method: "POST",
+      body: { token },
+    });
+  }, ERROR_MESSAGES.VERIFY_EMAIL);
 
-    try {
-      await apiCall("/auth/verify-email", {
+  /**
+   * Request password reset
+   * Using HOF for DRY code
+   */
+  const forgotPassword = withLoadingAndError(
+    async (data: ForgotPasswordData) => {
+      await api.request<{ message: string }>("/auth/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ token }),
+        body: data,
       });
-    } catch (err: any) {
-      error.value = err.message || "Error al verificar email";
-      throw err;
-    } finally {
-      loading.value = false;
+    },
+    ERROR_MESSAGES.FORGOT_PASSWORD,
+  );
+
+  /**
+   * Reset password with token
+   * Using HOF for DRY code
+   */
+  const resetPassword = withLoadingAndError(async (data: ResetPasswordData) => {
+    await api.request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: data,
+    });
+  }, ERROR_MESSAGES.RESET_PASSWORD);
+
+  /**
+   * Initialize auth from storage (for SSR/client hydration)
+   */
+  function initAuth(): void {
+    if (!process.client) return;
+
+    const storedAccessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const storedRefreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+
+    if (storedAccessToken && storedRefreshToken) {
+      accessToken.value = storedAccessToken;
+      refreshToken.value = storedRefreshToken;
+
+      // Fetch user profile
+      fetchUserProfile().catch(() => {
+        // If fetch fails, clear tokens
+        clearAuthState();
+      });
     }
   }
 
+  // ============================================================================
+  // PUBLIC API
+  // ============================================================================
+
   return {
-    // State
+    // State (readonly to prevent external mutations)
     user: readonly(user),
+    accessToken: readonly(accessToken), // Export for useApi
     loading: readonly(loading),
     error: readonly(error),
 
@@ -315,9 +376,10 @@ export const useAuth = () => {
     login,
     logout,
     verifyEmail,
+    forgotPassword,
+    resetPassword,
     refreshAccessToken,
     fetchUserProfile,
     initAuth,
-    apiCall,
   };
 };

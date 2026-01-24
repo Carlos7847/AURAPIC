@@ -1,9 +1,7 @@
 <script setup lang="ts">
 const { t, locale, locales, setLocale } = useI18n()
 const localePath = useLocalePath()
-
-// TODO: Replace with actual auth state
-const isAuthenticated = ref(false)
+const { isAuthenticated } = useAuth()
 
 // Available languages
 const availableLocales = computed(() => {
@@ -11,7 +9,7 @@ const availableLocales = computed(() => {
 })
 
 function switchLocale(code: string) {
-  setLocale(code)
+  setLocale(code as any)
 }
 
 // Navigation links

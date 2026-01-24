@@ -1,49 +1,59 @@
-# Nuxt Starter Template
+# AuraPic UI
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
+A powerful AI-powered image processing platform built with Nuxt 4.
 
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
+## Features
 
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
+- **Dashboard**: Real-time overview of your credits, processing stats, and recent activity.
+- **Gallery**: Manage your processed images, download results, and track job status.
+- **Studio**: Upload images for AI processing with configurable parameters.
+- **Payments**: Secure credit purchase system integrated with Mercado Pago.
+  - Real-time credit updates via WebSocket (Socket.IO).
+  - Hybrid fallback mechanism for reliable notifications.
 
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-  </picture>
-</a>
+## Tech Stack
 
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
+- **Framework**: [Nuxt 3](https://nuxt.com)
+- **UI Library**: [Nuxt UI](https://ui.nuxt.com)
+- **Real-time Communication**: [Socket.IO Client](https://socket.io)
+- **Payments**: Mercado Pago Integration
 
-## Quick Start
+## Setup & Installation
 
-```bash [Terminal]
-npm create nuxt@latest -- -t github:nuxt-ui-templates/starter
-```
+1. **Install dependencies**:
 
-## Deploy your own
+   ```bash
+   pnpm install
+   ```
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
+2. **Configuration**:
+   Ensure your `nuxt.config.ts` has the correct `runtimeConfig.public.apiUrl` pointing to your backend (e.g., `http://localhost:3001`).
 
-## Setup
+3. **Run Development Server**:
+   ```bash
+   pnpm dev
+   ```
+   The application will be available at `http://localhost:3000`.
 
-Make sure to install the dependencies:
+## Architecture Overview
 
-```bash
-pnpm install
-```
+### Payments Module
 
-## Development Server
+- **Composables**:
+  - `usePayments`: Handles fetching packages and creating payment preferences.
+  - `useCreditNotifications`: Manages WebSocket connections to listen for `credits:updated` events.
+- **Pages**:
+  - `/pricing`: Displays available credit packages and initiates purchase.
+  - `/payment/success`: Handles successful payments with real-time feedback.
+  - `/payment/failure`: Displays error information and retry options.
+  - `/payment/pending`: Informational page for asynchronous payments.
 
-Start the development server on `http://localhost:3000`:
+### Dashboard & Gallery
 
-```bash
-pnpm dev
-```
+- **Dashboard**: Fetches aggregated statistics and recent jobs via `useDashboard`.
+- **Gallery**: Lists job history with filtering and pagination via `useJobs`.
 
-## Production
+## Build & Deploy
 
 Build the application for production:
 
@@ -51,10 +61,8 @@ Build the application for production:
 pnpm build
 ```
 
-Locally preview production build:
+Preview the production build locally:
 
 ```bash
 pnpm preview
 ```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.

@@ -1,10 +1,16 @@
+import type { Ref } from "vue";
+
 /**
  * Composable para manejar el slider interactivo de comparación before/after
+ * Uses template refs for better encapsulation
  */
-export function useSlider(sliderId: string) {
+export function useSlider(containerRef: Ref<HTMLElement | null>) {
   const isDragging = ref(false);
 
-  const updateSlider = (clientX: number, slider: HTMLElement) => {
+  const updateSlider = (clientX: number) => {
+    const slider = containerRef.value;
+    if (!slider) return;
+
     const handle = slider.querySelector(".slider-handle") as HTMLElement;
     const beforeImage = slider.querySelector(".slider-before") as HTMLElement;
 
@@ -20,7 +26,7 @@ export function useSlider(sliderId: string) {
   };
 
   const initSlider = () => {
-    const slider = document.getElementById(sliderId);
+    const slider = containerRef.value;
     if (!slider) return;
 
     const handle = slider.querySelector(".slider-handle") as HTMLElement;
@@ -37,7 +43,7 @@ export function useSlider(sliderId: string) {
     handle.addEventListener("mousedown", startDrag);
     window.addEventListener("mouseup", stopDrag);
     window.addEventListener("mousemove", (e: MouseEvent) => {
-      if (isDragging.value) updateSlider(e.clientX, slider);
+      if (isDragging.value) updateSlider(e.clientX);
     });
 
     // Touch events
@@ -47,7 +53,7 @@ export function useSlider(sliderId: string) {
       if (isDragging.value && e.touches.length > 0) {
         const touch = e.touches[0];
         if (touch) {
-          updateSlider(touch.clientX, slider);
+          updateSlider(touch.clientX);
         }
       }
     });

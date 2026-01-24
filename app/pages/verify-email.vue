@@ -22,9 +22,6 @@ onMounted(async () => {
     initialized.value = true
     return
   }
-  
-  // Wait a bit for dramatic effect so user sees the "Verifying" state
-  await new Promise(resolve => setTimeout(resolve, 1000))
 
   try {
     await verifyEmail(token)

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PLAN_LIMITS } from '~/constants'
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -8,21 +10,31 @@ useSeoMeta({
   robots: 'noindex'
 })
 
-const localePath = useLocalePath()
+const { user } = useAuth()
+// Connect to jobs history
+const { jobs, fetchJobs } = useJobs()
 
-// Mock subscription data - TODO: Replace with API
-const subscription = ref({
-  plan: 'FREE',
-  creditsRemaining: 7,
-  creditsTotal: 10,
-  currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 15) // 15 days from now
+// Real data from Auth State
+const subscription = computed(() => ({
+  plan: user.value?.role === 'ADMIN' ? 'ADMIN' : 'FREE',
+  creditsRemaining: user.value?.credits || 0,
+  creditsTotal: PLAN_LIMITS.FREE.CREDITS, 
+  currentPeriodEnd: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0) // End of current month
+}))
+
+// Fetch real history on mount
+onMounted(() => {
+  fetchJobs({ limit: 5 })
 })
 
-const usageHistory = ref([
-  { date: new Date(Date.now() - 1000 * 60 * 60 * 2), credits: 1, description: 'E-commerce Pro - producto-001.jpg' },
-  { date: new Date(Date.now() - 1000 * 60 * 60 * 24), credits: 1, description: 'E-commerce Pro - foto-tienda.png' },
-  { date: new Date(Date.now() - 1000 * 60 * 60 * 48), credits: 1, description: 'E-commerce Pro - accesorio.jpg' }
-])
+// Map jobs to history format
+const usageHistory = computed(() => {
+  return jobs.value.map(job => ({
+    date: new Date(job.createdAt),
+    credits: 1, // Assume 1 credit per job for now
+    description: `${job.mode || 'Procesamiento'} - ${job.resultUrl ? 'Completado' : 'Procesando'}`
+  }))
+})
 
 const creditsPercentage = computed(() => {
   return (subscription.value.creditsRemaining / subscription.value.creditsTotal) * 100

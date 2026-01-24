@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ERROR_MESSAGES } from '~/constants'
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -8,25 +10,45 @@ useSeoMeta({
   robots: 'noindex'
 })
 
-// Mock user data - TODO: Replace with actual auth
-const user = ref({
-  fullName: 'Usuario Demo',
-  email: 'demo@aurapic.com'
+const { user: authUser, fetchUserProfile } = useAuth()
+const api = useApi()
+
+// Local state for form editing
+const user = reactive({
+  fullName: authUser.value?.fullName || '',
+  email: authUser.value?.email || ''
 })
+
+// Sync with auth user when loaded
+watch(() => authUser.value, (newUser) => {
+  if (newUser) {
+    user.fullName = newUser.fullName || ''
+    user.email = newUser.email
+  }
+}, { immediate: true })
 
 const isLoading = ref(false)
 const successMessage = ref('')
+const errorMessage = ref('')
 
 async function updateProfile() {
   isLoading.value = true
   successMessage.value = ''
+  errorMessage.value = ''
 
   try {
-    // TODO: Implement actual profile update
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await api.request('/auth/profile', {
+      method: 'PATCH',
+      body: { fullName: user.fullName }
+    })
+    
+    // Refresh global state
+    await fetchUserProfile()
+    
     successMessage.value = 'Perfil actualizado correctamente'
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error updating profile:', error)
+    errorMessage.value = error.message || 'Error al actualizar perfil'
   } finally {
     isLoading.value = false
   }

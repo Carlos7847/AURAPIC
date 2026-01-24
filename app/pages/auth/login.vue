@@ -20,9 +20,27 @@ const form = reactive({
 })
 
 const errorMessage = ref('')
+const fieldErrors = ref<Record<string, string>>({})
+
+function validateFieldLocal(field: 'email' | 'password') {
+  const error = validateField(loginSchema, field, form[field])
+  if (error) {
+    fieldErrors.value[field] = error
+  } else {
+    delete fieldErrors.value[field]
+  }
+}
 
 async function onSubmit() {
+  const result = validate(loginSchema, form)
+  
+  if (!result.success) {
+    fieldErrors.value = result.errors
+    return
+  }
+  
   errorMessage.value = ''
+  fieldErrors.value = {}
 
   try {
     await login({
@@ -98,9 +116,19 @@ watch(authError, (newError) => {
           type="email"
           placeholder="tu@email.com"
           class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          :class="{ 'border-red-500 bg-red-50': fieldErrors.email }"
           autocomplete="email"
+          maxlength="255"
           required
+          aria-label="Correo electrónico"
+          :aria-invalid="!!fieldErrors.email"
+          aria-describedby="email-error"
+          @blur="validateFieldLocal('email')"
+          @input="fieldErrors.email = ''"
         />
+        <span v-if="fieldErrors.email" id="email-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+          {{ fieldErrors.email }}
+        </span>
       </div>
 
       <div class="space-y-2">
@@ -112,9 +140,20 @@ watch(authError, (newError) => {
           type="password"
           placeholder="••••••••"
           class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
+          :class="{ 'border-red-500 bg-red-50': fieldErrors.password }"
           autocomplete="current-password"
+          minlength="8"
+          maxlength="128"
           required
+          aria-label="Contraseña"
+          :aria-invalid="!!fieldErrors.password"
+          aria-describedby="password-error"
+          @blur="validateFieldLocal('password')"
+          @input="fieldErrors.password = ''"
         />
+        <span v-if="fieldErrors.password" id="password-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+          {{ fieldErrors.password }}
+        </span>
       </div>
 
       <div class="flex items-center justify-between">

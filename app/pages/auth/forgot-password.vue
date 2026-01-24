@@ -4,37 +4,38 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Recuperar Contraseña',
+  title: 'Recuperar Contraseña — AuraPic',
+  description: 'Solicita restablecer tu contraseña.',
   robots: 'noindex'
 })
 
 const localePath = useLocalePath()
+const { forgotPassword, loading, error: authError } = useAuth()
 
 const email = ref('')
-const isLoading = ref(false)
 const isEmailSent = ref(false)
 const errorMessage = ref('')
 
 async function onSubmit() {
   if (!email.value) return
 
-  isLoading.value = true
   errorMessage.value = ''
 
   try {
-    // TODO: Implement actual password reset request
-    console.log('Password reset request for:', email.value)
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
+    await forgotPassword({ email: email.value })
     isEmailSent.value = true
-  } catch (error: any) {
-    errorMessage.value = error.message || 'Error al enviar el email'
-  } finally {
-    isLoading.value = false
+  } catch (err: any) {
+    // Error already set by useAuth, use it
+    errorMessage.value = authError.value || 'Error al enviar el email'
   }
 }
+
+// Watch for auth errors
+watch(authError, (newError) => {
+  if (newError) {
+    errorMessage.value = newError
+  }
+})
 </script>
 
 <template>
@@ -102,7 +103,7 @@ async function onSubmit() {
           type="submit"
           size="lg"
           block
-          :loading="isLoading"
+          :loading="loading"
           :disabled="!email"
         >
           Enviar Instrucciones
