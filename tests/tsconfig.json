@@ -1,0 +1,14 @@
+{
+  "extends": "../.nuxt/tsconfig.app.json",
+  "include": [
+    ".",
+    "../vitest.config.ts",
+    "../app/composables/**/*",
+    "../app/components/**/*"
+  ],
+  "compilerOptions": {
+    "types": ["vitest/globals", "@vue/test-utils"],
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  }
+}

@@ -45,6 +45,10 @@ async function logout() {
             <span class="material-symbols-outlined text-lg w-6 text-center">collections</span>
             <span>Galeria</span>
           </NuxtLink>
+          <NuxtLink :to="localePath('/app/jobs')" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-md text-gray-600 hover:bg-gray-50 hover:text-black transition-colors">
+            <span class="material-symbols-outlined text-lg w-6 text-center">history</span>
+            <span>Historial</span>
+          </NuxtLink>
         </nav>
       </div>
 
