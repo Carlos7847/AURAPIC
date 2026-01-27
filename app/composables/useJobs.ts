@@ -17,7 +17,7 @@ export interface CreateJobRequest {
   imageId: string;
   mode?: string;
   prompt?: string;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 export interface Job {

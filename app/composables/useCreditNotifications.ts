@@ -2,20 +2,12 @@ import { io, type Socket } from "socket.io-client";
 import type { Ref } from "vue";
 import { STORAGE_KEYS } from "~/constants";
 
-// ============================================================================
-// TYPES & INTERFACES
-// ============================================================================
-
 export interface CreditUpdateEvent {
   userId: string;
   creditsAdded: number;
   newTotal: number;
   paymentId: string;
 }
-
-// ============================================================================
-// COMPOSABLE
-// ============================================================================
 
 /**
  * WebSocket connection for real-time credit update notifications
@@ -60,8 +52,7 @@ export const useCreditNotifications = () => {
       }
 
       // Determine WebSocket URL based on environment
-      const apiUrl = String(config.public.apiUrl || "http://localhost:3001");
-      const wsUrl = apiUrl.replace("http", "ws");
+      const wsUrl = String(config.public.wsUrl || "ws://localhost:3001");
 
       // Connect to /jobs namespace (extended with credit notifications)
       socket.value = io(`${wsUrl}/jobs`, {
@@ -73,18 +64,18 @@ export const useCreditNotifications = () => {
       socket.value.on("connect", () => {
         isConnected.value = true;
         error.value = null;
-        console.log("✅ WebSocket connected for credit notifications");
+        console.log("OPEN - WebSocket connected for credit notifications");
       });
 
       // Connection lost
       socket.value.on("disconnect", () => {
         isConnected.value = false;
-        console.log("❌ WebSocket disconnected");
+        console.log("CLOSE - WebSocket disconnected");
       });
 
-      // 🚀 LISTEN FOR CREDIT UPDATES
+      // LISTEN FOR CREDIT UPDATES
       socket.value.on("credits:updated", (event: CreditUpdateEvent) => {
-        console.log("💰 Credits updated via WebSocket:", event);
+        console.log("Credits updated via WebSocket:", event);
 
         // Verify this event is for the current user
         if (user.value && user.value.userId === event.userId) {
@@ -104,9 +95,10 @@ export const useCreditNotifications = () => {
         console.error("WebSocket error:", err);
         error.value = err.message || "WebSocket error occurred";
       });
-    } catch (err: any) {
-      console.error("Failed to initialize WebSocket:", err);
-      error.value = err.message;
+    } catch (err: unknown) {
+      const errorObj = err as Error;
+      console.error("Failed to initialize WebSocket:", errorObj);
+      error.value = errorObj.message;
     }
   };
 
@@ -131,23 +123,16 @@ export const useCreditNotifications = () => {
     error.value = null;
   };
 
-  // Auto-cleanup on unmount
   onUnmounted(() => {
     disconnect();
   });
 
-  // ============================================================================
-  // PUBLIC API
-  // ============================================================================
-
   return {
-    // State (readonly)
     isConnected: readonly(isConnected),
     creditsUpdated: readonly(creditsUpdated),
     latestUpdate: readonly(latestUpdate),
     error: readonly(error),
 
-    // Methods
     connect,
     disconnect,
     reset,

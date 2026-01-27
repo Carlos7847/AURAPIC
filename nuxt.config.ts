@@ -17,14 +17,6 @@ export default defineNuxtConfig({
 
   css: ["~/assets/css/main.css"],
 
-  // Runtime config for API integration
-  runtimeConfig: {
-    public: {
-      apiBase:
-        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3001/api/v1",
-    },
-  },
-
   // SEO configuration
   site: {
     url: "https://aurapic.com",
@@ -34,19 +26,26 @@ export default defineNuxtConfig({
     defaultLocale: "es",
   },
 
-  // i18n configuration
-  i18n: {
-    strategy: "prefix_except_default",
-    defaultLocale: "es",
-    locales: [
-      { code: "es", language: "es-ES", name: "Español", file: "es.json" },
-      { code: "en", language: "en-US", name: "English", file: "en.json" },
-    ],
-    langDir: "../i18n/locales",
+  // Runtime config for API integration
+  runtimeConfig: {
+    public: {
+      apiBase:
+        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3001/api/v1",
+      wsUrl: process.env.NUXT_PUBLIC_WS_URL || "ws://localhost:3001",
+    },
   },
 
   // Route rules for SSR/prerendering
   routeRules: {
+    // Global security headers
+    "/**": {
+      headers: {
+        "X-Frame-Options": "DENY", // Prevent Clickjacking
+        "X-Content-Type-Options": "nosniff", // Prevent MIME sniffing
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains", // Force HTTPS
+      },
+    },
     // Public pages - prerender for maximum SEO
     "/": { prerender: true },
     "/pricing": { prerender: true },
@@ -58,17 +57,33 @@ export default defineNuxtConfig({
     "/app/**": { ssr: false },
   },
 
-  // Image optimization
-  image: {
-    quality: 80,
-    format: ["webp", "avif", "jpg"],
-    screens: {
-      xs: 320,
-      sm: 640,
-      md: 768,
-      lg: 1024,
-      xl: 1280,
-      "2xl": 1536,
+  future: {
+    compatibilityVersion: 4,
+  },
+
+  // Nuxt 4 compatibility
+  compatibilityDate: "2025-01-15",
+
+  // Strip console logs in production
+  vite: {
+    esbuild: {
+      drop:
+        process.env.NODE_ENV === "production" ? ["console", "debugger"] : [],
+    },
+  },
+
+  // TypeScript
+  typescript: {
+    strict: true,
+  },
+
+  // ESLint
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: "never",
+        braceStyle: "1tbs",
+      },
     },
   },
 
@@ -96,25 +111,28 @@ export default defineNuxtConfig({
     },
   },
 
-  // Nuxt 4 compatibility
-  compatibilityDate: "2025-01-15",
-
-  future: {
-    compatibilityVersion: 4,
+  // i18n configuration
+  i18n: {
+    strategy: "prefix_except_default",
+    defaultLocale: "es",
+    locales: [
+      { code: "es", language: "es-ES", name: "Español", file: "es.json" },
+      { code: "en", language: "en-US", name: "English", file: "en.json" },
+    ],
+    langDir: "../i18n/locales",
   },
 
-  // TypeScript
-  typescript: {
-    strict: true,
-  },
-
-  // ESLint
-  eslint: {
-    config: {
-      stylistic: {
-        commaDangle: "never",
-        braceStyle: "1tbs",
-      },
+  // Image optimization
+  image: {
+    quality: 80,
+    format: ["webp", "avif", "jpg"],
+    screens: {
+      xs: 320,
+      sm: 640,
+      md: 768,
+      lg: 1024,
+      xl: 1280,
+      "2xl": 1536,
     },
   },
 });

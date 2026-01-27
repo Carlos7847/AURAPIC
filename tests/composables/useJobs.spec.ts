@@ -10,15 +10,15 @@ vi.mock("../../app/composables/useApi", () => ({
 }));
 
 // Mock useState since it's a Nuxt auto-import used in useJobs
-vi.stubGlobal("useState", (key: string, init: () => any) => {
+vi.stubGlobal("useState", (_key: string, init: () => unknown) => {
   return { value: init ? init() : null };
 });
 vi.stubGlobal("useNuxtApp", () => ({
   payload: { state: {} },
   provide: () => {},
 }));
-vi.stubGlobal("ref", (val: any) => ({ value: val }));
-vi.stubGlobal("readonly", (val: any) => val);
+vi.stubGlobal("ref", (val: unknown) => ({ value: val }));
+vi.stubGlobal("readonly", (val: unknown) => val);
 vi.stubGlobal("onUnmounted", () => {}); // No-op
 
 describe("useJobs", () => {
@@ -39,7 +39,7 @@ describe("useJobs", () => {
   });
 
   it("createJob handles success", async () => {
-    const { createJob, jobs } = useJobs();
+    const { createJob } = useJobs();
     const mockJob = { id: "123", status: "queued" };
     mockRequest.mockResolvedValue(mockJob);
 

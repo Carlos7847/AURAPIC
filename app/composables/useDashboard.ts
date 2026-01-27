@@ -14,9 +14,21 @@ export interface RecentActivity {
   id: string;
   filename: string;
   mode: string;
-  status: "completed" | "processing" | "failed";
+  status: "completed" | "processing" | "failed" | "queued";
   createdAt: string;
   size: string;
+}
+
+interface JobSummary {
+  id: string;
+  mode?: string;
+  status: "completed" | "processing" | "failed" | "queued";
+  createdAt: string;
+}
+
+interface JobsResponse {
+  data: JobSummary[];
+  total: number;
 }
 
 export const useDashboard = () => {
@@ -48,12 +60,12 @@ export const useDashboard = () => {
       await fetchUserProfile();
 
       // 2. Fetch job counts (parallel requests)
-      // We use direct api.request to avoid affecting useJobs() global state
+      //  using direct api.request to avoid affecting useJobs() global state
       const [completed, failed, processing, queued] = await Promise.all([
-        api.request<any>("/jobs?status=completed&limit=1"),
-        api.request<any>("/jobs?status=failed&limit=1"),
-        api.request<any>("/jobs?status=processing&limit=1"),
-        api.request<any>("/jobs?status=queued&limit=1"),
+        api.request<JobsResponse>("/jobs?status=completed&limit=1"),
+        api.request<JobsResponse>("/jobs?status=failed&limit=1"),
+        api.request<JobsResponse>("/jobs?status=processing&limit=1"),
+        api.request<JobsResponse>("/jobs?status=queued&limit=1"),
       ]);
 
       const totalCompleted = completed.total || 0;
@@ -69,11 +81,10 @@ export const useDashboard = () => {
           : 100;
 
       // Calculate avg processing time from recent completed jobs
-      let avgTime = "1.8s"; // Default fallback
+      const avgTime = "1.8s"; // Default fallback
       if (completed.data && completed.data.length > 0) {
-        // This is rough estimation as we don't have full duration data in summary
-        // without fetching more. For MVP, we can keep it static or calculated if backend provides duration
-        // keeping default for now
+        // This is rough estimation as we don't have full duration data in summary, not yet
+        // without fetching more, keeping default for now
       }
 
       stats.value = {
@@ -108,10 +119,10 @@ export const useDashboard = () => {
 
     try {
       // Fetch latest 5 jobs
-      const response = await api.request<any>("/jobs?limit=5");
+      const response = await api.request<JobsResponse>("/jobs?limit=5");
 
       // Map to RecentActivity interface
-      recentActivity.value = response.data.map((job: any) => ({
+      recentActivity.value = response.data.map((job) => ({
         id: job.id,
         filename: "Imagen Procesada", // Backend doesn't return filename yet in Job? We might need to fetch image details or store it in meta
         mode: job.mode || "E-commerce Pro",
@@ -142,7 +153,6 @@ export const useDashboard = () => {
     loading: readonly(loading),
     error: readonly(error),
 
-    // Methods
     fetchDashboardStats,
     fetchRecentActivity,
     fetchDashboardData,

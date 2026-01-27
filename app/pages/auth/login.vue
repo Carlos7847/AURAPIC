@@ -1,70 +1,72 @@
 <script setup lang="ts">
 definePageMeta({
-  layout: 'auth'
-})
+  layout: "auth",
+});
 
 useSeoMeta({
-  title: 'Iniciar Sesión — AuraPic',
-  description: 'Accede a tu cuenta de AuraPic para gestionar tus fotos de producto.'
-})
+  title: "Iniciar Sesión — AuraPic",
+  description:
+    "Accede a tu cuenta de AuraPic para gestionar tus fotos de producto.",
+});
 
-const localePath = useLocalePath()
-const { login, loading, error: authError } = useAuth()
+const localePath = useLocalePath();
+const { login, loading, error: authError } = useAuth();
 
 // Form state
-const route = useRoute()
+const route = useRoute();
 const form = reactive({
-  email: (route.query.email as string) || '',
-  password: '',
-  remember: false
-})
+  email: (route.query.email as string) || "",
+  password: "",
+  remember: false,
+});
 
-const errorMessage = ref('')
-const fieldErrors = ref<Record<string, string>>({})
+const errorMessage = ref("");
+const fieldErrors = ref<Record<string, string>>({});
 
-function validateFieldLocal(field: 'email' | 'password') {
-  const error = validateField(loginSchema, field, form[field])
+function validateFieldLocal(field: "email" | "password") {
+  const error = validateField(loginSchema, field, form[field]);
   if (error) {
-    fieldErrors.value[field] = error
+    fieldErrors.value[field] = error;
   } else {
-    delete fieldErrors.value[field]
+    const { [field]: _, ...rest } = fieldErrors.value;
+    fieldErrors.value = rest;
   }
 }
 
 async function onSubmit() {
-  const result = validate(loginSchema, form)
-  
+  const result = validate(loginSchema, form);
+
   if (!result.success) {
-    fieldErrors.value = result.errors
-    return
+    fieldErrors.value = result.errors;
+    return;
   }
-  
-  errorMessage.value = ''
-  fieldErrors.value = {}
+
+  errorMessage.value = "";
+  fieldErrors.value = {};
 
   try {
     await login({
       email: form.email,
-      password: form.password
-    })
+      password: form.password,
+    });
     // Success - useAuth handles redirect
-  }
-  catch (err: any) {
-    errorMessage.value = err.message || 'Error al iniciar sesión'
+  } catch (err: unknown) {
+    const errorObj = err as { message?: string };
+    errorMessage.value = errorObj.message || "Error al iniciar sesión";
   }
 }
 
 async function loginWithGoogle() {
-  // TODO: Implement Google OAuth
-  errorMessage.value = 'Google OAuth no implementado aún'
+  // AOI TODO: Implement Google OAuth
+  errorMessage.value = "Google OAuth no implementado aún";
 }
 
 // Watch for auth errors
 watch(authError, (newError) => {
   if (newError) {
-    errorMessage.value = newError
+    errorMessage.value = newError;
   }
-})
+});
 </script>
 
 <template>
@@ -77,7 +79,10 @@ watch(authError, (newError) => {
     </p>
 
     <!-- Error Alert -->
-    <div v-if="errorMessage" class="mb-6 p-4 bg-red-50 border-2 border-red-500 flex items-start gap-3">
+    <div
+      v-if="errorMessage"
+      class="mb-6 p-4 bg-red-50 border-2 border-red-500 flex items-start gap-3"
+    >
       <UiIcon name="error" size="sm" class="text-red-500 mt-0.5" />
       <p class="text-red-700 text-sm font-medium">
         {{ errorMessage }}
@@ -99,7 +104,9 @@ watch(authError, (newError) => {
         <div class="w-full border-t-2 border-black" />
       </div>
       <div class="relative flex justify-center text-xs uppercase">
-        <span class="px-3 bg-white text-gray-500 font-mono font-bold tracking-widest">
+        <span
+          class="px-3 bg-white text-gray-500 font-mono font-bold tracking-widest"
+        >
           O CONTINÚA CON EMAIL
         </span>
       </div>
@@ -108,7 +115,9 @@ watch(authError, (newError) => {
     <!-- Login Form -->
     <form class="space-y-5" @submit.prevent="onSubmit">
       <div class="space-y-2">
-        <label class="text-[10px] font-mono font-bold tracking-widest uppercase text-black">
+        <label
+          class="text-[10px] font-mono font-bold tracking-widest uppercase text-black"
+        >
           Email
         </label>
         <input
@@ -126,13 +135,19 @@ watch(authError, (newError) => {
           @blur="validateFieldLocal('email')"
           @input="fieldErrors.email = ''"
         />
-        <span v-if="fieldErrors.email" id="email-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+        <span
+          v-if="fieldErrors.email"
+          id="email-error"
+          class="text-xs text-red-600 font-bold tracking-wide mt-1 block"
+        >
           {{ fieldErrors.email }}
         </span>
       </div>
 
       <div class="space-y-2">
-        <label class="text-[10px] font-mono font-bold tracking-widest uppercase text-black">
+        <label
+          class="text-[10px] font-mono font-bold tracking-widest uppercase text-black"
+        >
           Contraseña
         </label>
         <input
@@ -151,7 +166,11 @@ watch(authError, (newError) => {
           @blur="validateFieldLocal('password')"
           @input="fieldErrors.password = ''"
         />
-        <span v-if="fieldErrors.password" id="password-error" class="text-xs text-red-600 font-bold tracking-wide mt-1 block">
+        <span
+          v-if="fieldErrors.password"
+          id="password-error"
+          class="text-xs text-red-600 font-bold tracking-wide mt-1 block"
+        >
           {{ fieldErrors.password }}
         </span>
       </div>
@@ -163,11 +182,13 @@ watch(authError, (newError) => {
             type="checkbox"
             class="h-5 w-5 border-2 border-black bg-white checked:bg-black checked:border-black focus:ring-2 focus:ring-black/20 cursor-pointer"
           />
-          <span class="text-xs text-gray-600 group-hover:text-black font-medium transition-colors">
+          <span
+            class="text-xs text-gray-600 group-hover:text-black font-medium transition-colors"
+          >
             Recordarme
           </span>
         </label>
-        
+
         <NuxtLink
           :to="localePath('/auth/forgot-password')"
           class="text-xs text-gray-600 hover:text-black font-bold underline decoration-2 transition-colors"
@@ -185,7 +206,7 @@ watch(authError, (newError) => {
         :disabled="loading"
       >
         <UiIcon v-if="loading" name="refresh" size="sm" class="animate-spin" />
-        {{ loading ? 'INICIANDO SESIÓN...' : 'INICIAR SESIÓN' }}
+        {{ loading ? "INICIANDO SESIÓN..." : "INICIAR SESIÓN" }}
       </UiButton>
     </form>
 

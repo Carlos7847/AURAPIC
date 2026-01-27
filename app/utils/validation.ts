@@ -107,15 +107,15 @@ export function validate<T>(
  * Validates a single field against a schema
  */
 export function validateField(
-  schema: z.ZodObject<any, any>,
+  schema: z.ZodObject<z.ZodRawShape>,
   field: string,
   value: unknown,
 ): string | null {
   const fieldSchema = schema.shape[field];
   if (!fieldSchema) return null;
 
-  const result = fieldSchema.safeParse(value);
+  const result = (fieldSchema as z.ZodTypeAny).safeParse(value);
   if (result.success) return null;
 
-  return result.error.issues[0].message;
+  return result.error.issues[0]?.message || "Error de validación";
 }

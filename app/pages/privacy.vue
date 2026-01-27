@@ -1,8 +1,9 @@
 <script setup lang="ts">
 useSeoMeta({
-  title: 'Política de Privacidad',
-  description: 'Conoce cómo AuraPic protege y utiliza tus datos personales y las imágenes que procesas en nuestra plataforma.'
-})
+  title: "Política de Privacidad",
+  description:
+    "Conoce cómo AuraPic protege y utiliza tus datos personales y las imágenes que procesas en nuestra plataforma.",
+});
 </script>
 
 <template>
@@ -13,15 +14,34 @@ useSeoMeta({
       </h1>
 
       <div class="prose prose-gray dark:prose-invert max-w-none">
-        <p class="text-gray-500">Última actualización: {{ new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
+        <p class="text-gray-500">
+          Última actualización:
+          {{
+            new Date().toLocaleDateString("es-ES", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })
+          }}
+        </p>
 
         <h2>1. Información que Recopilamos</h2>
         <p>Recopilamos información que nos proporcionas directamente:</p>
         <ul>
-          <li><strong>Información de cuenta:</strong> Email, nombre, contraseña encriptada</li>
-          <li><strong>Imágenes:</strong> Las fotografías que subes para procesar</li>
-          <li><strong>Datos de uso:</strong> Cómo interactúas con el Servicio</li>
-          <li><strong>Información de pago:</strong> Procesada de forma segura por nuestros proveedores</li>
+          <li>
+            <strong>Información de cuenta:</strong> Email, nombre, contraseña
+            encriptada
+          </li>
+          <li>
+            <strong>Imágenes:</strong> Las fotografías que subes para procesar
+          </li>
+          <li>
+            <strong>Datos de uso:</strong> Cómo interactúas con el Servicio
+          </li>
+          <li>
+            <strong>Información de pago:</strong> Procesada de forma segura por
+            nuestros proveedores
+          </li>
         </ul>
 
         <h2>2. Cómo Usamos tu Información</h2>
@@ -36,24 +56,29 @@ useSeoMeta({
 
         <h2>3. Almacenamiento de Imágenes</h2>
         <p>
-          <strong>Importante:</strong> Tus imágenes originales y procesadas se almacenan de forma segura
-          en servidores encriptados. Puedes eliminar tus imágenes en cualquier momento desde tu panel de control.
-          Las imágenes eliminadas se borran permanentemente en un plazo de 30 días.
+          <strong>Importante:</strong> Tus imágenes originales y procesadas se
+          almacenan de forma segura en servidores encriptados. Puedes eliminar
+          tus imágenes en cualquier momento desde tu panel de control. Las
+          imágenes eliminadas se borran permanentemente en un plazo de 30 días.
         </p>
 
         <h2>4. Compartir Información</h2>
         <p>
-          <strong>No vendemos tu información personal.</strong> Solo compartimos datos con:
+          <strong>No vendemos tu información personal.</strong> Solo compartimos
+          datos con:
         </p>
         <ul>
-          <li>Proveedores de servicios que nos ayudan a operar la plataforma</li>
+          <li>
+            Proveedores de servicios que nos ayudan a operar la plataforma
+          </li>
           <li>Autoridades legales cuando sea requerido por ley</li>
           <li>En caso de fusión o adquisición empresarial</li>
         </ul>
 
         <h2>5. Seguridad</h2>
         <p>
-          Implementamos medidas de seguridad estándar de la industria, incluyendo:
+          Implementamos medidas de seguridad estándar de la industria,
+          incluyendo:
         </p>
         <ul>
           <li>Encriptación TLS para transmisión de datos</li>
@@ -74,8 +99,9 @@ useSeoMeta({
 
         <h2>7. Cookies</h2>
         <p>
-          Utilizamos cookies esenciales para el funcionamiento del servicio y cookies analíticas
-          para mejorar la experiencia. Puedes gestionar tus preferencias de cookies en cualquier momento.
+          Utilizamos cookies esenciales para el funcionamiento del servicio y
+          cookies analíticas para mejorar la experiencia. Puedes gestionar tus
+          preferencias de cookies en cualquier momento.
         </p>
 
         <h2>8. Menores de Edad</h2>
@@ -86,14 +112,18 @@ useSeoMeta({
 
         <h2>9. Cambios a esta Política</h2>
         <p>
-          Podemos actualizar esta política periódicamente. Te notificaremos de cambios
-          significativos por email o mediante un aviso en el Servicio.
+          Podemos actualizar esta política periódicamente. Te notificaremos de
+          cambios significativos por email o mediante un aviso en el Servicio.
         </p>
 
         <h2>10. Contacto</h2>
         <p>
           Para ejercer tus derechos o consultas sobre privacidad:
-          <a href="mailto:privacy@aurapic.com" class="text-blue-600 hover:underline">privacy@aurapic.com</a>
+          <a
+            href="mailto:privacy@aurapic.com"
+            class="text-blue-600 hover:underline"
+            >privacy@aurapic.com</a
+          >
         </p>
       </div>
     </UContainer>

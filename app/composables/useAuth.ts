@@ -1,9 +1,6 @@
-import type { Ref } from "vue";
-import { STORAGE_KEYS, ERROR_MESSAGES } from "~/constants";
+import { ERROR_MESSAGES } from "~/constants";
 
-// ============================================================================
-// TYPES & INTERFACES
-// ============================================================================
+import { useToken } from "./useToken";
 
 export interface User {
   userId: string;
@@ -43,29 +40,17 @@ export interface ApiError extends Error {
   data?: unknown;
 }
 
-// ============================================================================
-// MODULE-LEVEL VARIABLES (Singleton Pattern)
-// ============================================================================
-
-/**
- * Singleton promise for token refresh to prevent race conditions
- * When multiple concurrent requests get 401, they all share the same refresh attempt
- */
-let refreshPromise: Promise<boolean> | null = null;
-
-// ============================================================================
-// COMPOSABLE
-// ============================================================================
-
 export const useAuth = () => {
-  const config = useRuntimeConfig();
   const router = useRouter();
   const localePath = useLocalePath();
 
   // State
   const user = useState<User | null>("auth:user", () => null);
-  const accessToken = useState<string | null>("auth:accessToken", () => null);
-  const refreshToken = useState<string | null>("auth:refreshToken", () => null);
+
+  // Use centralized token management
+  const { accessToken, refreshToken, setTokens, clearTokens, refreshTokens } =
+    useToken();
+
   const loading = ref(false);
   const error = ref<string | null>(null);
 
@@ -73,35 +58,11 @@ export const useAuth = () => {
   const isAdmin = computed(() => user.value?.role === "ADMIN");
 
   /**
-   * Store tokens in localStorage
-   * @private
-   */
-  const storeTokens = (tokens: AuthTokens): void => {
-    if (!process.client) return;
-
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
-  };
-
-  /**
-   * Clear tokens from localStorage
-   * @private
-   */
-  const clearTokens = (): void => {
-    if (!process.client) return;
-
-    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-  };
-
-  /**
    * Clear all auth state
    * @private
    */
   const clearAuthState = (): void => {
     user.value = null;
-    accessToken.value = null;
-    refreshToken.value = null;
     clearTokens();
   };
 
@@ -120,7 +81,7 @@ export const useAuth = () => {
    * Higher-Order Function to wrap auth methods with loading/error handling
    * @private
    */
-  function withLoadingAndError<TArgs extends any[], TReturn>(
+  function withLoadingAndError<TArgs extends unknown[], TReturn>(
     fn: (...args: TArgs) => Promise<TReturn>,
     errorMessage: string,
   ): (...args: TArgs) => Promise<TReturn> {
@@ -140,20 +101,15 @@ export const useAuth = () => {
     };
   }
 
-  // ============================================================================
-  // API HELPER
-  // ============================================================================
-
   const api = useApi();
 
-  // ============================================================================
-  // AUTH METHODS
-  // ============================================================================
-
-  /**
-   * Register new user
-   */
   async function register(data: RegisterData): Promise<void> {
+    if (!data.email || !data.password || !data.fullName) {
+      throw new Error("Todos los campos son obligatorios");
+    }
+    if (!data.email.includes("@")) {
+      throw new Error("Email inválido");
+    }
     loading.value = true;
     error.value = null;
 
@@ -171,10 +127,10 @@ export const useAuth = () => {
     }
   }
 
-  /**
-   * Login user
-   */
   async function login(credentials: LoginCredentials): Promise<void> {
+    if (!credentials.email || !credentials.password) {
+      throw new Error(ERROR_MESSAGES.LOGIN);
+    }
     loading.value = true;
     error.value = null;
 
@@ -186,9 +142,7 @@ export const useAuth = () => {
       });
 
       // Save tokens to state and storage
-      accessToken.value = tokens.accessToken;
-      refreshToken.value = tokens.refreshToken;
-      storeTokens(tokens);
+      setTokens(tokens.accessToken, tokens.refreshToken);
 
       // Fetch user profile
       await fetchUserProfile();
@@ -231,51 +185,11 @@ export const useAuth = () => {
   }
 
   /**
-   * Refresh access token with singleton pattern to prevent race conditions
-   * If a refresh is already in progress, subsequent calls will await the same promise
+   * Refresh access token
+   * Delegates to useToken singleton
    */
   async function refreshAccessToken(): Promise<boolean> {
-    if (!refreshToken.value) return false;
-
-    // If refresh is already in progress, return existing promise
-    if (refreshPromise) {
-      console.log(
-        "[Auth] Token refresh already in progress, reusing existing promise",
-      );
-      return refreshPromise;
-    }
-
-    // Create new refresh promise
-    refreshPromise = (async () => {
-      try {
-        const response = await fetch(`${config.public.apiBase}/auth/refresh`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken: refreshToken.value }),
-        });
-
-        if (!response.ok) return false;
-
-        const data = await response.json();
-
-        // Update tokens
-        accessToken.value = data.accessToken;
-        refreshToken.value = data.refreshToken;
-
-        // Update storage
-        storeTokens(data);
-
-        return true;
-      } catch (err) {
-        console.error("[Token Refresh Error]", err);
-        return false;
-      } finally {
-        // Clear promise to allow future refreshes
-        refreshPromise = null;
-      }
-    })();
-
-    return refreshPromise;
+    return await refreshTokens();
   }
 
   /**
@@ -336,29 +250,20 @@ export const useAuth = () => {
   }, ERROR_MESSAGES.RESET_PASSWORD);
 
   /**
-   * Initialize auth from storage (for SSR/client hydration)
+
+   * Initialize auth from storage (Cookies are auto-loaded by Nuxt)
    */
-  function initAuth(): void {
-    if (!process.client) return;
-
-    const storedAccessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-    const storedRefreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-
-    if (storedAccessToken && storedRefreshToken) {
-      accessToken.value = storedAccessToken;
-      refreshToken.value = storedRefreshToken;
-
-      // Fetch user profile
-      fetchUserProfile().catch(() => {
-        // If fetch fails, clear tokens
+  async function initAuth(): Promise<void> {
+    // If we have a token but no user profile, fetch it
+    if (accessToken.value && !user.value) {
+      try {
+        await fetchUserProfile();
+      } catch {
+        // Token might be invalid
         clearAuthState();
-      });
+      }
     }
   }
-
-  // ============================================================================
-  // PUBLIC API
-  // ============================================================================
 
   return {
     // State (readonly to prevent external mutations)

@@ -80,13 +80,16 @@ export const useUploads = () => {
    * @private
    */
   const validateFile = (file: File): { valid: boolean; error?: string } => {
-    // Check file type
-    // @ts-expect-error - File type string vs const tuple mismatch
-    if (!UPLOAD_CONFIG.ALLOWED_CONTENT_TYPES.includes(file.type)) {
+    // file type
+    if (
+      !(UPLOAD_CONFIG.ALLOWED_CONTENT_TYPES as readonly string[]).includes(
+        file.type,
+      )
+    ) {
       return { valid: false, error: ERROR_MESSAGES.INVALID_FILE_TYPE };
     }
 
-    // Check file size
+    // check file size
     if (file.size > UPLOAD_CONFIG.MAX_FILE_SIZE) {
       return { valid: false, error: ERROR_MESSAGES.FILE_TOO_LARGE };
     }
@@ -106,7 +109,7 @@ export const useUploads = () => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
 
-      // Track upload progress
+      // track upload progress
       xhr.upload.addEventListener("progress", (event) => {
         if (event.lengthComputable) {
           const progress: UploadProgress = {
@@ -152,7 +155,6 @@ export const useUploads = () => {
 
   /**
    * Request presigned URL for file upload
-   * KISS: Single responsibility - just get the URL
    */
   async function requestPresignedUrl(
     request: PresignUploadRequest,
@@ -181,7 +183,6 @@ export const useUploads = () => {
 
   /**
    * Complete upload workflow: validate → presign → upload to S3
-   * DRY: Combines all upload steps in one function
    */
   async function uploadImage(
     file: File,
@@ -192,20 +193,17 @@ export const useUploads = () => {
     error.value = null;
 
     try {
-      // 1. Validate file
       const validation = validateFile(file);
       if (!validation.valid) {
         throw new Error(validation.error);
       }
 
-      // 2. Request presigned URL
       const presignData = await requestPresignedUrl({
         filename: file.name,
         contentType: file.type,
         kind,
       });
 
-      // 3. Upload to S3
       await uploadToS3(presignData.presignedUrl, file, onProgress);
 
       return {
@@ -235,7 +233,6 @@ export const useUploads = () => {
     error.value = null;
 
     try {
-      // Build query params
       const params = new URLSearchParams();
       if (query.kind) params.append("kind", query.kind);
       params.append("limit", String(query.limit ?? 50));
@@ -261,7 +258,6 @@ export const useUploads = () => {
 
   /**
    * Get specific image details
-   * KISS: Simple fetch by ID
    */
   async function getImage(id: string): Promise<ImageAsset> {
     loading.value = true;
@@ -281,7 +277,6 @@ export const useUploads = () => {
 
   /**
    * Delete image from gallery and S3
-   * DRY: Single method handles both backend and state update
    */
   async function deleteImage(id: string): Promise<void> {
     loading.value = true;
@@ -326,14 +321,12 @@ export const useUploads = () => {
   // ============================================================================
 
   return {
-    // State (readonly to prevent external mutations)
     uploadProgress: readonly(uploadProgress),
     gallery: readonly(gallery),
     galleryTotal: readonly(galleryTotal),
     loading: readonly(loading),
     error: readonly(error),
 
-    // Methods
     requestPresignedUrl,
     uploadImage,
     fetchGallery,

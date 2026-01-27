@@ -1,19 +1,17 @@
+import { useToken } from "~/composables/useToken";
+import type { NitroFetchOptions } from "nitropack";
+
 export const useApi = () => {
   const config = useRuntimeConfig();
+  const { accessToken, refreshTokens } = useToken();
 
-  /**
-   * Generic API request wrapper with auto-auth and refresh token logic
-   */
+  // request wrapper with auto-auth and refresh token logic
   const request = async <T>(
     endpoint: string,
-    options: any = {},
+    options: NitroFetchOptions<string> = {},
   ): Promise<T> => {
-    // Get auth composable lazily to avoid circular dependencies
-    const { accessToken, refreshAccessToken } = useAuth();
-
-    // Prepare headers
     const getHeaders = () => {
-      const h = new Headers(options.headers);
+      const h = new Headers(options.headers as HeadersInit);
       h.set("Content-Type", "application/json");
       h.set("Accept", "application/json");
       if (accessToken.value) {
@@ -25,31 +23,40 @@ export const useApi = () => {
     const url = `${config.public.apiBase}${endpoint}`;
 
     try {
-      // Execute request
       return (await $fetch<T>(url, {
         ...options,
         headers: getHeaders(),
       })) as T;
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Handle 401 Unauthorized - Attempt Token Refresh
-      if (
-        (err.statusCode === 401 || err.response?.status === 401) &&
-        !options._retry
-      ) {
+      const apiError = err as {
+        statusCode?: number;
+        response?: { status?: number };
+      };
+      const isUnauthorized =
+        apiError.statusCode === 401 || apiError.response?.status === 401;
+
+      const retryOptions = options as NitroFetchOptions<string> & {
+        _retry?: boolean;
+      };
+
+      if (isUnauthorized && !retryOptions._retry) {
         console.warn("[API] 401 Detected, attempting refresh...");
 
-        // Prevent infinite loops with _retry flag
-        const refreshed = await refreshAccessToken();
+        // singleton pattern from useToken and prevent infinite loops with _retry flag
+        const refreshed = await refreshTokens();
 
         if (refreshed) {
           console.log("[API] Refresh successful, retrying request...");
-          // Recursive retry
-          return await request<T>(endpoint, { ...options, _retry: true });
+          // Recursive retry with _retry flag
+          return await request<T>(endpoint, {
+            ...options,
+            _retry: true,
+          } as NitroFetchOptions<string>);
         }
       }
 
-      // If not 401 or refresh failed, throw error
-      // Enhance error object if needed, or rethrow raw
+      // If not 401 or refresh failed
       throw err;
     }
   };
@@ -57,23 +64,36 @@ export const useApi = () => {
   // REST methods helpers
   return {
     request,
-    get: <T>(url: string, opts?: any) =>
+    get: <T>(url: string, opts?: NitroFetchOptions<string>) =>
       request<T>(url, { ...opts, method: "GET" }),
 
-    post: <T>(url: string, body: any, opts?: any) =>
-      request<T>(url, { ...opts, method: "POST", body: JSON.stringify(body) }),
+    post: <T>(
+      url: string,
+      body: Record<string, unknown> | BodyInit | null | undefined,
+      opts?: NitroFetchOptions<string>,
+    ) => request<T>(url, { ...opts, method: "POST", body }),
 
-    put: <T>(url: string, body: any, opts?: any) =>
-      request<T>(url, { ...opts, method: "PUT", body: JSON.stringify(body) }),
+    put: <T>(
+      url: string,
+      body: Record<string, unknown> | BodyInit | null | undefined,
+      opts?: NitroFetchOptions<string>,
+    ) => request<T>(url, { ...opts, method: "PUT", body }),
 
-    patch: <T>(url: string, body: any, opts?: any) =>
-      request<T>(url, { ...opts, method: "PATCH", body: JSON.stringify(body) }),
+    patch: <T>(
+      url: string,
+      body: Record<string, unknown> | BodyInit | null | undefined,
+      opts?: NitroFetchOptions<string>,
+    ) => request<T>(url, { ...opts, method: "PATCH", body }),
 
-    delete: <T>(url: string, body?: any, opts?: any) =>
+    delete: <T>(
+      url: string,
+      body?: Record<string, unknown> | BodyInit | null | undefined,
+      opts?: NitroFetchOptions<string>,
+    ) =>
       request<T>(url, {
         ...opts,
         method: "DELETE",
-        body: body ? JSON.stringify(body) : undefined,
+        body,
       }),
   };
 };

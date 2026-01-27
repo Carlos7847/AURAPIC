@@ -1,41 +1,43 @@
 <script setup lang="ts">
 definePageMeta({
-  layout: 'auth'
-})
+  layout: "auth",
+});
 
 useSeoMeta({
-  title: 'Recuperar Contraseña — AuraPic',
-  description: 'Solicita restablecer tu contraseña.',
-  robots: 'noindex'
-})
+  title: "Recuperar Contraseña — AuraPic",
+  description: "Solicita restablecer tu contraseña.",
+  robots: "noindex",
+});
 
-const localePath = useLocalePath()
-const { forgotPassword, loading, error: authError } = useAuth()
+const localePath = useLocalePath();
+const { forgotPassword, loading, error: authError } = useAuth();
 
-const email = ref('')
-const isEmailSent = ref(false)
-const errorMessage = ref('')
+const email = ref("");
+const isEmailSent = ref(false);
+const errorMessage = ref("");
 
 async function onSubmit() {
-  if (!email.value) return
+  if (!email.value) return;
 
-  errorMessage.value = ''
+  errorMessage.value = "";
 
   try {
-    await forgotPassword({ email: email.value })
-    isEmailSent.value = true
-  } catch (err: any) {
+    await forgotPassword({ email: email.value });
+    isEmailSent.value = true;
+  } catch (err: unknown) {
+    const errorObj = err as { message?: string };
     // Error already set by useAuth, use it
-    errorMessage.value = authError.value || 'Error al enviar el email'
+    errorMessage.value =
+      authError.value || errorObj.message || "Error al enviar el email";
   }
 }
 
 // Watch for auth errors
 watch(authError, (newError) => {
   if (newError) {
-    errorMessage.value = newError
+    errorMessage.value = newError;
   }
-})
+});
 </script>
 
 <template>
@@ -43,7 +45,9 @@ watch(authError, (newError) => {
     <!-- Success state -->
     <template v-if="isEmailSent">
       <div class="text-center">
-        <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+        <div
+          class="w-16 h-16 mx-auto mb-6 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center"
+        >
           <UIcon name="i-lucide-mail-check" class="w-8 h-8 text-green-600" />
         </div>
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
