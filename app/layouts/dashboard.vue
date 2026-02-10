@@ -17,7 +17,16 @@ async function logout() {
 }
 
 // Real-time credit updates
-onMounted(() => {
+onMounted(async () => {
+  // Fetch initial user profile to ensure credits are loaded
+  try {
+    await fetchUserProfile();
+  } catch (err) {
+    console.error("[Dashboard Layout] Failed to fetch user profile:", err);
+    // Don't block UI - user might need to re-login
+  }
+
+  // Connect WebSocket for real-time updates
   connect();
 });
 
@@ -99,13 +108,7 @@ watch(creditsUpdated, async (newValue) => {
           <div class="flex items-center gap-3 mb-2">
             <div
               class="w-8 h-8 rounded bg-[#1e1e90] flex items-center justify-center text-white"
-            >
-              <span
-                class="material-symbols-outlined text-sm"
-                style="font-variation-settings: &quot;FILL&quot; 1"
-                >star</span
-              >
-            </div>
+            ></div>
             <div>
               <p class="font-bold text-sm">Actualiza a Pro</p>
               <p class="text-xs text-gray-500">Destloquea todo</p>

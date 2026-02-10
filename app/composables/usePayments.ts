@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import { ERROR_MESSAGES } from "~/constants";
-import type { ApiError } from "./useAuth";
-
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { MOCK_CREDIT_PACKAGES } from "~/__mocks__/payments";
 // ============================================================================
 // TYPES & INTERFACES
 // ============================================================================
@@ -15,12 +15,34 @@ export interface PaymentProvider {
   isHealthy: boolean;
 }
 
+export interface PaymentTransaction {
+  id: string;
+  providerCode: string;
+  amount: number;
+  currency: string;
+  status: string;
+  description?: string;
+  creditsAmount: number;
+  packageId?: string;
+  paymentMethodId?: string;
+  paymentTypeId?: string;
+  createdAt: string;
+  approvedAt?: string;
+  // Frontend-enriched fields (from package data)
+  creditPackage?: {
+    name: string;
+    credits: number;
+  };
+}
+
 export interface CreditPackage {
   id: string;
   name: string;
   credits: number;
   price: number;
   currency: string;
+  description?: string;
+  active?: boolean;
   metadata?: {
     popular?: boolean;
     discount?: number;
@@ -29,6 +51,7 @@ export interface CreditPackage {
 }
 
 export interface CreatePreferenceRequest {
+  providerCode?: string;
   packageId: string;
   successUrl?: string;
   failureUrl?: string;
@@ -76,6 +99,10 @@ export const usePayments = () => {
     "payments:packages",
     () => [],
   );
+  const paymentHistory: Ref<PaymentTransaction[]> = useState(
+    "payments:history",
+    () => [],
+  );
   const selectedPackage: Ref<CreditPackage | null> = useState(
     "payments:selected",
     () => null,
@@ -101,10 +128,12 @@ export const usePayments = () => {
       );
       providers.value = response.providers;
       return response.providers;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_PROVIDERS_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_PROVIDERS_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -112,7 +141,7 @@ export const usePayments = () => {
 
   /**
    * Fetch available credit packages
-   * Single Responsibility: Retrieve package list
+   * Falls back to mock data in development if API fails
    */
   async function fetchPackages(): Promise<CreditPackage[]> {
     loading.value = true;
@@ -122,12 +151,30 @@ export const usePayments = () => {
       const response = await api.request<{ packages: CreditPackage[] }>(
         "/payments/packages",
       );
+
+      if (response.packages.length === 0 && import.meta.dev) {
+        console.warn(
+          "[Payments] Empty API response. Using mock data (dev only).",
+        );
+        packages.value = MOCK_CREDIT_PACKAGES;
+        return MOCK_CREDIT_PACKAGES;
+      }
+
       packages.value = response.packages;
       return response.packages;
     } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_PACKAGES_FAILED;
-      throw apiError;
+      // Only use mock data in development mode
+      if (import.meta.dev) {
+        console.warn("[Payments] API failed. Using mock data (dev only).", err);
+        packages.value = MOCK_CREDIT_PACKAGES;
+        return MOCK_CREDIT_PACKAGES;
+      }
+
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_PACKAGES_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -152,6 +199,7 @@ export const usePayments = () => {
       // Build callback URLs with defaults
       const baseUrl = window.location.origin;
       const payload = {
+        providerCode: request.providerCode || "mercadopago",
         packageId: request.packageId,
         successUrl:
           request.successUrl || `${baseUrl}${localePath("/payment/success")}`,
@@ -170,10 +218,12 @@ export const usePayments = () => {
       );
 
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.CREATE_PREFERENCE_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.CREATE_PREFERENCE_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -185,6 +235,37 @@ export const usePayments = () => {
    */
   function redirectToCheckout(initPoint: string): void {
     window.location.href = initPoint;
+  }
+
+  /**
+   * Fetch user payment history
+   * @param limit - Number of items per page (default 20)
+   * @param offset - Pagination offset (default 0)
+   */
+  async function fetchPaymentHistory(
+    limit: number = 20,
+    offset: number = 0,
+  ): Promise<{ data: PaymentTransaction[]; total: number }> {
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const response = await api.request<{
+        data: PaymentTransaction[];
+        total: number;
+      }>(`/payments?limit=${limit}&offset=${offset}`);
+
+      paymentHistory.value = response.data;
+      return response;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_HISTORY_FAILED,
+      );
+      throw err;
+    } finally {
+      loading.value = false;
+    }
   }
 
   /**
@@ -204,6 +285,7 @@ export const usePayments = () => {
     // State (readonly to prevent external mutations)
     providers: readonly(providers),
     packages: readonly(packages),
+    paymentHistory: readonly(paymentHistory),
     selectedPackage: readonly(selectedPackage),
     loading: readonly(loading),
     error: readonly(error),
@@ -211,6 +293,7 @@ export const usePayments = () => {
     // Methods
     fetchProviders,
     fetchPackages,
+    fetchPaymentHistory,
     createPaymentPreference,
     redirectToCheckout,
     clearPackages,

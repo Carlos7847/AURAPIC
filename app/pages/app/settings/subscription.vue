@@ -1,258 +1,265 @@
 <script setup lang="ts">
-import { PLAN_LIMITS } from "~/constants";
+import { useTimeAgo } from "@vueuse/core";
 
 definePageMeta({
   layout: "dashboard",
+  middleware: "auth",
 });
 
 useSeoMeta({
-  title: "Suscripción",
+  title: "Suscripción y Créditos — AuraPic",
   robots: "noindex",
 });
 
+const localePath = useLocalePath();
 const { user } = useAuth();
-// Connect to jobs history
+const {
+  subscription,
+  fetchSubscription,
+  loading: billingLoading,
+} = useBilling();
+const {
+  paymentHistory,
+  fetchPaymentHistory,
+  loading: paymentsLoading,
+} = usePayments();
 const { jobs, fetchJobs } = useJobs();
 
-// Real data from Auth State
-const subscription = computed(() => ({
-  plan: user.value?.role === "ADMIN" ? "ADMIN" : "FREE",
-  creditsRemaining: user.value?.credits || 0,
-  creditsTotal: PLAN_LIMITS.FREE.CREDITS,
-  currentPeriodEnd: new Date(
-    new Date().getFullYear(),
-    new Date().getMonth() + 1,
-    0,
-  ), // End of current month
-}));
-
-// Fetch real history on mount
-onMounted(() => {
-  fetchJobs({ limit: 5 });
+// Fetch all data on mount
+onMounted(async () => {
+  await Promise.all([
+    fetchSubscription(),
+    fetchPaymentHistory(),
+    fetchJobs({ limit: 10 }),
+  ]);
 });
 
-// Map jobs to history format
+// Computed values
+const credits = computed(
+  () => subscription.value?.creditsRemaining ?? user.value?.credits ?? 0,
+);
+const hasTransactions = computed(() => paymentHistory.value.length > 0);
+
+// Map jobs to usage history format
 const usageHistory = computed(() => {
-  return jobs.value.map((job) => ({
+  return jobs.value.slice(0, 10).map((job) => ({
+    id: job.id,
     date: new Date(job.createdAt),
-    credits: 1, // Assume 1 credit per job for now
-    description: `${job.mode || "Procesamiento"} - ${job.resultUrl ? "Completado" : "Procesando"}`,
+    credits: 1, // Assume 1 credit per job
+    description: job.originalFilename || "Procesamiento de imagen",
+    status: job.status,
   }));
 });
 
-const creditsPercentage = computed(() => {
-  return (
-    (subscription.value.creditsRemaining / subscription.value.creditsTotal) *
-    100
-  );
-});
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat("es-PE", {
+    style: "currency",
+    currency: currency || "PEN",
+  }).format(amount);
+}
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("es-ES", {
+function formatDate(dateString: string) {
+  return new Date(dateString).toLocaleDateString("es-ES", {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 }
 
-function formatDateTime(date: Date) {
-  return date.toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function getStatusBadge(status: string) {
+  const badges = {
+    APPROVED: {
+      label: "Aprobado",
+      class: "bg-green-100 text-green-800 border-green-200",
+    },
+    PENDING: {
+      label: "Pendiente",
+      class: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    },
+    IN_PROCESS: {
+      label: "En proceso",
+      class: "bg-blue-100 text-blue-800 border-blue-200",
+    },
+    REJECTED: {
+      label: "Rechazado",
+      class: "bg-red-100 text-red-800 border-red-200",
+    },
+    CANCELLED: {
+      label: "Cancelado",
+      class: "bg-gray-100 text-gray-800 border-gray-200",
+    },
+    REFUNDED: {
+      label: "Reembolsado",
+      class: "bg-gray-100 text-gray-800 border-gray-200",
+    },
+  };
+  return badges[status as keyof typeof badges] || badges.PENDING;
 }
 </script>
 
 <template>
-  <div>
-    <div class="max-w-3xl">
-      <h1 class="text-2xl font-bold text-white mb-8">
-        Estado de la Suscripción
+  <div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+      <h1 class="text-4xl font-black uppercase tracking-tight mb-2">
+        Créditos y Facturación
       </h1>
+      <p class="text-gray-600 font-medium">
+        Gestiona tus créditos, historial de compras y uso de la plataforma.
+      </p>
+    </div>
 
-      <!-- Current Plan -->
-      <div class="glass-panel p-6 mb-6">
-        <div class="flex items-start justify-between mb-6">
+    <!-- Loading State -->
+    <div
+      v-if="billingLoading && !subscription"
+      class="border border-black p-12 text-center"
+    >
+      <div class="inline-block animate-spin text-4xl">⚙</div>
+      <p class="mt-4 text-sm font-bold uppercase">Cargando...</p>
+    </div>
+
+    <div v-else class="space-y-6">
+      <!-- Credits Overview -->
+      <div class="border border-black p-6 bg-white">
+        <div class="flex items-start justify-between">
           <div>
-            <div class="flex items-center gap-3 mb-2">
-              <h2 class="text-xl font-semibold text-white">
-                Plan
-                {{
-                  subscription.plan === "FREE" ? "Gratuito" : subscription.plan
-                }}
-              </h2>
-              <span
-                class="px-2 py-0.5 rounded text-xs font-semibold bg-green-500/10 text-green-500 border border-green-500/20"
-              >
-                Activo
-              </span>
-            </div>
-            <p class="text-sm text-zinc-400">
-              Se renueva el {{ formatDate(subscription.currentPeriodEnd) }}
+            <p
+              class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-1"
+            >
+              Créditos Disponibles
+            </p>
+            <p class="text-6xl font-black tracking-tighter">{{ credits }}</p>
+            <p class="text-sm font-bold text-gray-600 mt-1 uppercase">
+              Créditos Restantes
             </p>
           </div>
-          <NuxtLink to="/pricing">
+          <NuxtLink :to="localePath('/pricing')">
             <button
-              class="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 transition-colors text-sm font-medium"
+              class="bg-black text-white px-6 py-3 text-sm font-bold uppercase tracking-wide hover:bg-gray-800 transition-colors"
             >
-              <UIcon name="i-lucide-crown" class="w-4 h-4" />
-              Actualizar Plan
+              Comprar Más
+            </button>
+          </NuxtLink>
+        </div>
+      </div>
+
+      <!-- Purchase History -->
+      <div class="border border-black p-6 bg-white">
+        <h2
+          class="text-sm font-bold uppercase tracking-wider mb-6 flex items-center gap-2"
+        >
+          <span
+            class="bg-black text-white w-6 h-6 flex items-center justify-center text-xs"
+          >
+            $
+          </span>
+          Historial de Compras
+        </h2>
+
+        <div
+          v-if="paymentsLoading && paymentHistory.length === 0"
+          class="text-center py-8"
+        >
+          <div class="inline-block animate-spin text-2xl">⚙</div>
+        </div>
+
+        <div
+          v-else-if="!hasTransactions"
+          class="text-center py-12 border border-dashed border-gray-300"
+        >
+          <p class="text-gray-500 font-medium mb-4">
+            No has realizado ninguna compra aún
+          </p>
+          <NuxtLink :to="localePath('/pricing')">
+            <button
+              class="border border-black px-4 py-2 text-sm font-bold uppercase hover:bg-gray-50 transition-colors"
+            >
+              Ver Paquetes
             </button>
           </NuxtLink>
         </div>
 
-        <!-- Credits usage -->
-        <div class="bg-black/20 rounded-xl p-5 border border-white/5">
-          <div class="flex items-center justify-between mb-3">
-            <span
-              class="text-sm font-medium text-white flex items-center gap-2"
-            >
-              <UIcon name="i-lucide-coins" class="w-4 h-4 text-amber-500" />
-              Créditos Utilizados
-            </span>
-            <span class="text-sm text-zinc-400">
-              {{ subscription.creditsTotal - subscription.creditsRemaining }} /
-              {{ subscription.creditsTotal }}
-            </span>
+        <div v-else class="space-y-3">
+          <div
+            v-for="transaction in paymentHistory"
+            :key="transaction.id"
+            class="border border-gray-200 p-4 hover:bg-gray-50 transition-colors flex items-center justify-between"
+          >
+            <div class="flex-1">
+              <div class="flex items-center gap-3 mb-2">
+                <p class="font-bold text-sm">
+                  {{ transaction.creditPackage?.name || "Paquete de Créditos" }}
+                </p>
+                <span
+                  class="text-[10px] font-bold px-2 py-1 rounded border uppercase"
+                  :class="getStatusBadge(transaction.status).class"
+                >
+                  {{ getStatusBadge(transaction.status).label }}
+                </span>
+              </div>
+              <div class="text-xs text-gray-600 space-y-1">
+                <p>
+                  <span class="font-bold">Créditos:</span>
+                  {{ transaction.creditsAmount }}
+                </p>
+                <p>
+                  <span class="font-bold">Fecha:</span>
+                  {{ formatDate(transaction.createdAt) }}
+                </p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-xl font-black">
+                {{ formatCurrency(transaction.amount, transaction.currency) }}
+              </p>
+              <p class="text-[10px] uppercase font-bold text-gray-500">
+                {{ transaction.providerCode }}
+              </p>
+            </div>
           </div>
-          <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden mb-3">
-            <div
-              class="h-full transition-all duration-500 ease-out rounded-full"
-              :class="
-                creditsPercentage > 20
-                  ? 'bg-gradient-to-r from-indigo-500 to-cyan-400'
-                  : 'bg-amber-500'
-              "
-              :style="{ width: `${100 - creditsPercentage}%` }"
-            />
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-zinc-500">
-              {{ subscription.creditsRemaining }} créditos restantes
-            </span>
-            <NuxtLink
-              to="/pricing"
-              class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1"
-            >
-              Obtener más <UIcon name="i-lucide-arrow-right" class="w-3 h-3" />
-            </NuxtLink>
-          </div>
-        </div>
-      </div>
-
-      <!-- Plan Comparison -->
-      <div class="glass-panel p-6 mb-6">
-        <h3 class="font-semibold text-white mb-6">Compara los Planes</h3>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="border-b border-white/10">
-                <th class="text-left py-3 font-medium text-zinc-500">
-                  Característica
-                </th>
-                <th class="text-center py-3 font-medium text-white">Gratis</th>
-                <th class="text-center py-3 font-medium text-indigo-400">
-                  Pro
-                </th>
-                <th class="text-center py-3 font-medium text-white">
-                  Business
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-white/5">
-              <tr>
-                <td class="py-3 text-zinc-400">Créditos/mes</td>
-                <td class="py-3 text-center text-white">10</td>
-                <td class="py-3 text-center text-indigo-400 font-bold">100</td>
-                <td class="py-3 text-center text-white">500</td>
-              </tr>
-              <tr>
-                <td class="py-3 text-zinc-400">Calidad de descarga</td>
-                <td class="py-3 text-center text-white">HD</td>
-                <td class="py-3 text-center text-indigo-400 font-bold">4K</td>
-                <td class="py-3 text-center text-white">4K</td>
-              </tr>
-              <tr>
-                <td class="py-3 text-zinc-400">Modos disponibles</td>
-                <td class="py-3 text-center text-white">1</td>
-                <td class="py-3 text-center text-indigo-400 font-bold">
-                  Todos
-                </td>
-                <td class="py-3 text-center text-white">Todos</td>
-              </tr>
-              <tr>
-                <td class="py-3 text-zinc-400">Acceso API</td>
-                <td class="py-3 text-center">
-                  <UIcon
-                    name="i-lucide-x"
-                    class="w-4 h-4 text-zinc-600 mx-auto"
-                  />
-                </td>
-                <td class="py-3 text-center">
-                  <UIcon
-                    name="i-lucide-x"
-                    class="w-4 h-4 text-zinc-600 mx-auto"
-                  />
-                </td>
-                <td class="py-3 text-center">
-                  <UIcon
-                    name="i-lucide-check"
-                    class="w-4 h-4 text-green-500 mx-auto"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td class="py-3 text-zinc-400">Soporte</td>
-                <td class="py-3 text-center text-white">Email</td>
-                <td class="py-3 text-center text-indigo-400 font-bold">
-                  Prioritario
-                </td>
-                <td class="py-3 text-center text-white">Dedicado</td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
 
       <!-- Usage History -->
-      <div class="glass-panel p-6">
-        <h3 class="font-semibold text-white mb-6 flex items-center gap-2">
-          <UIcon name="i-lucide-history" class="w-5 h-5 text-indigo-400" />
+      <div class="border border-black p-6 bg-white">
+        <h2
+          class="text-sm font-bold uppercase tracking-wider mb-6 flex items-center gap-2"
+        >
+          <span
+            class="bg-black text-white w-6 h-6 flex items-center justify-center text-xs"
+          >
+            📊
+          </span>
           Historial de Uso
-        </h3>
+        </h2>
 
         <div
           v-if="usageHistory.length === 0"
-          class="text-center py-8 text-zinc-500"
+          class="text-center py-12 border border-dashed border-gray-300"
         >
-          No hay actividad reciente
+          <p class="text-gray-500 font-medium">No hay actividad reciente</p>
         </div>
 
-        <div v-else class="divide-y divide-white/5">
+        <div v-else class="divide-y divide-gray-200">
           <div
-            v-for="(item, index) in usageHistory"
-            :key="index"
-            class="flex items-center justify-between py-3 hover:bg-white/5 px-2 -mx-2 rounded-lg transition-colors"
+            v-for="item in usageHistory"
+            :key="item.id"
+            class="py-3 flex items-center justify-between hover:bg-gray-50 px-2 -mx-2 transition-colors"
           >
             <div class="flex items-center gap-3">
               <div
-                class="w-8 h-8 bg-indigo-500/10 rounded-lg flex items-center justify-center border border-indigo-500/20"
+                class="w-8 h-8 bg-gray-100 border border-gray-200 flex items-center justify-center"
               >
-                <UIcon name="i-lucide-image" class="w-4 h-4 text-indigo-400" />
+                <span class="text-xs">📷</span>
               </div>
               <div>
-                <p class="text-sm font-medium text-white">
-                  {{ item.description }}
-                </p>
-                <p class="text-xs text-zinc-500">
-                  {{ formatDateTime(item.date) }}
+                <p class="text-sm font-bold">{{ item.description }}</p>
+                <p class="text-xs text-gray-500">
+                  {{ useTimeAgo(item.date).value }}
                 </p>
               </div>
             </div>
-            <span class="text-sm text-zinc-500">
+            <span class="text-xs font-bold text-gray-600">
               -{{ item.credits }} crédito
             </span>
           </div>

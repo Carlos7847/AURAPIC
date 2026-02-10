@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { ERROR_MESSAGES } from "~/constants";
+
 definePageMeta({
   layout: "auth",
 });
@@ -75,9 +78,11 @@ async function onSubmit() {
     setTimeout(() => {
       navigateTo(localePath("/auth/login"));
     }, 3000);
-  } catch {
-    errorMessage.value =
-      authError.value || "Error al restablecer la contraseña";
+  } catch (err) {
+    errorMessage.value = mapErrorToUserMessage(
+      err,
+      ERROR_MESSAGES.RESET_PASSWORD,
+    );
   }
 }
 

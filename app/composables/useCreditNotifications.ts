@@ -47,6 +47,9 @@ export const useCreditNotifications = () => {
       const token = useCookie(STORAGE_KEYS.ACCESS_TOKEN).value;
 
       if (!token) {
+        console.warn(
+          "[CREDIT WS] No authentication token found - skipping connection",
+        );
         error.value = "No authentication token found";
         return;
       }
@@ -57,7 +60,7 @@ export const useCreditNotifications = () => {
       // Connect to /jobs namespace (extended with credit notifications)
       socket.value = io(`${wsUrl}/jobs`, {
         auth: { token },
-        transports: ["websocket"], // Force WebSocket, no polling fallback
+        transports: ["websocket"],
       });
 
       // Connection established

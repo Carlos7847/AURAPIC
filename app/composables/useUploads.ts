@@ -1,6 +1,6 @@
-import type { Ref } from "vue";
+import { type Ref, readonly } from "vue";
 import { ERROR_MESSAGES, UPLOAD_CONFIG } from "~/constants";
-import type { ApiError } from "./useAuth";
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -172,10 +172,9 @@ export const useUploads = () => {
       );
 
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.PRESIGN_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.PRESIGN_FAILED);
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -210,12 +209,8 @@ export const useUploads = () => {
         imageId: presignData.imageId,
         storageKey: presignData.storageKey,
       };
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value =
-        apiError.message ||
-        (err as Error).message ||
-        ERROR_MESSAGES.UPLOAD_FAILED;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.UPLOAD_FAILED);
       throw err;
     } finally {
       loading.value = false;
@@ -247,10 +242,12 @@ export const useUploads = () => {
       galleryTotal.value = response.total;
 
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_GALLERY_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_GALLERY_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -266,10 +263,12 @@ export const useUploads = () => {
     try {
       const response = await api.request<ImageAsset>(`/uploads/gallery/${id}`);
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_GALLERY_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_GALLERY_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -290,10 +289,9 @@ export const useUploads = () => {
       // Update local state (optimistic update)
       gallery.value = gallery.value.filter((img) => img.id !== id);
       galleryTotal.value = Math.max(0, galleryTotal.value - 1);
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.DELETE_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.DELETE_FAILED);
+      throw err;
     } finally {
       loading.value = false;
     }

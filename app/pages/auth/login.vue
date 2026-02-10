@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { ERROR_MESSAGES } from "~/constants";
+
 definePageMeta({
   layout: "auth",
 });
@@ -51,8 +54,7 @@ async function onSubmit() {
     });
     // Success - useAuth handles redirect
   } catch (err: unknown) {
-    const errorObj = err as { message?: string };
-    errorMessage.value = errorObj.message || "Error al iniciar sesión";
+    errorMessage.value = mapErrorToUserMessage(err, ERROR_MESSAGES.LOGIN);
   }
 }
 

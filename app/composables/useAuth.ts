@@ -1,4 +1,5 @@
 import { ERROR_MESSAGES } from "~/constants";
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
 
 import { useToken } from "./useToken";
 
@@ -8,6 +9,7 @@ export interface User {
   role: string;
   fullName?: string;
   credits?: number;
+  isEmailVerified?: boolean;
 }
 
 export interface AuthTokens {
@@ -35,10 +37,8 @@ export interface ResetPasswordData {
   newPassword: string;
 }
 
-export interface ApiError extends Error {
-  statusCode?: number;
-  data?: unknown;
-}
+// Re-export for backwards compatibility
+export type { ApiError } from "~/types/api";
 
 export const useAuth = () => {
   const router = useRouter();
@@ -56,6 +56,7 @@ export const useAuth = () => {
 
   const isAuthenticated = computed(() => !!user.value && !!accessToken.value);
   const isAdmin = computed(() => user.value?.role === "ADMIN");
+  const isEmailVerified = computed(() => user.value?.isEmailVerified ?? true);
 
   /**
    * Clear all auth state
@@ -92,8 +93,7 @@ export const useAuth = () => {
       try {
         return await fn(...args);
       } catch (err) {
-        const apiError = err as Error;
-        error.value = apiError.message || errorMessage;
+        error.value = mapErrorToUserMessage(err, errorMessage);
         throw err;
       } finally {
         loading.value = false;
@@ -119,8 +119,7 @@ export const useAuth = () => {
         body: data,
       });
     } catch (err) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.REGISTER;
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.REGISTER);
       throw err;
     } finally {
       loading.value = false;
@@ -150,8 +149,7 @@ export const useAuth = () => {
       // Redirect to app
       await router.push(localePath("/app"));
     } catch (err) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.LOGIN;
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.LOGIN);
       throw err;
     } finally {
       loading.value = false;
@@ -199,13 +197,29 @@ export const useAuth = () => {
     try {
       const profile = await api.request<User>("/auth/profile");
 
+      let credits = profile.credits;
+
+      // Fallback: If credits missing in profile, fetch from billing
+      if (credits === undefined || credits === null) {
+        try {
+          const subscription = await api.request<{ creditsRemaining: number }>(
+            "/billing/subscription",
+          );
+          credits = subscription.creditsRemaining;
+          console.log("[Auth] Credits fetched via billing API:", credits);
+        } catch (e) {
+          console.warn("[Auth] Failed to fetch fallback credits:", e);
+          credits = 0;
+        }
+      }
+
       // Map backend response to user state
       user.value = {
         userId: profile.userId,
         email: profile.email,
         role: profile.role,
         fullName: getUserDisplayName(profile), // Use consolidated helper
-        credits: profile.credits ?? 0,
+        credits: credits ?? 0,
       };
     } catch (err) {
       console.error("[Profile Fetch Error]", err);
@@ -275,6 +289,7 @@ export const useAuth = () => {
     // Computed
     isAuthenticated,
     isAdmin,
+    isEmailVerified,
 
     // Methods
     register,

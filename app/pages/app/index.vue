@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { useTimeAgo } from "@vueuse/core";
+import {
+  getJobStatusClasses as getStatusColor,
+  getJobStatusLabel as getStatusLabel,
+  getJobStatusIcon as getStatusIcon,
+} from "~/constants/jobStatus";
 
 definePageMeta({
   layout: "dashboard",
-  middleware: "auth", // TODO: Create auth middleware
+  middleware: "auth",
 });
 
 useSeoMeta({
@@ -12,13 +17,8 @@ useSeoMeta({
 });
 
 const localePath = useLocalePath();
-const { user, isAuthenticated } = useAuth();
+const { user } = useAuth();
 const { stats, recentActivity, fetchDashboardData, loading } = useDashboard();
-
-// Redirect if not authenticated (temporary until middleware is created)
-if (!isAuthenticated.value) {
-  navigateTo(localePath("/auth/login"));
-}
 
 // User credits (fallback to 0 if not loaded yet)
 const credits = computed(
@@ -29,52 +29,6 @@ const userName = computed(() => user.value?.fullName ?? "Usuario");
 onMounted(() => {
   fetchDashboardData();
 });
-
-// Helper for status styles
-function getStatusColor(status: string) {
-  switch (status) {
-    case "completed":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "processing":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "queued":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "failed":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function getStatusLabel(status: string) {
-  switch (status) {
-    case "completed":
-      return "Completado";
-    case "processing":
-      return "Procesando";
-    case "queued":
-      return "En Cola";
-    case "failed":
-      return "Fallido";
-    default:
-      return status;
-  }
-}
-
-function getStatusIcon(status: string) {
-  switch (status) {
-    case "completed":
-      return "check_circle";
-    case "processing":
-      return "settings_motion_mode";
-    case "queued":
-      return "hourglass_top";
-    case "failed":
-      return "error";
-    default:
-      return "help";
-  }
-}
 </script>
 
 <template>
@@ -96,11 +50,7 @@ function getStatusIcon(status: string) {
           <button
             class="bg-black text-white px-6 py-3 text-sm font-bold uppercase tracking-wide hover:bg-gray-800 transition-colors flex items-center gap-2"
           >
-            <span
-              class="material-symbols-outlined text-xs"
-              style="font-variation-settings: &quot;FILL&quot; 1"
-              >add</span
-            >
+            <UIcon name="i-lucide-plus" class="text-white w-4 h-4" />
             Crear Nueva Imagen
           </button>
         </NuxtLink>
@@ -118,11 +68,7 @@ function getStatusIcon(status: string) {
           <div
             class="absolute top-6 right-6 group-hover:scale-110 transition-transform"
           >
-            <span
-              class="material-symbols-outlined text-2xl text-black"
-              style="font-variation-settings: &quot;FILL&quot; 1"
-              >bolt</span
-            >
+            <UIcon name="i-lucide-zap" class="text-black w-6 h-6" />
           </div>
           <p class="text-xs font-bold uppercase tracking-wider text-gray-800">
             Available Credits
@@ -144,11 +90,7 @@ function getStatusIcon(status: string) {
           <div
             class="absolute top-6 right-6 group-hover:scale-110 transition-transform"
           >
-            <span
-              class="material-symbols-outlined text-2xl text-black"
-              style="font-variation-settings: &quot;FILL&quot; 1"
-              >check_circle</span
-            >
+            <UIcon name="i-lucide-check-circle" class="text-black w-6 h-6" />
           </div>
           <p class="text-xs font-bold uppercase tracking-wider text-gray-800">
             Success Rate
@@ -171,7 +113,7 @@ function getStatusIcon(status: string) {
           class="border border-black p-5 h-32 flex flex-col justify-between hover:bg-gray-50 transition-colors"
         >
           <div class="text-xl">
-            <span class="material-symbols-outlined">photo_camera</span>
+            <UIcon name="i-lucide-camera" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-3xl font-black leading-none">
@@ -186,7 +128,7 @@ function getStatusIcon(status: string) {
           class="border border-black p-5 h-32 flex flex-col justify-between hover:bg-gray-50 transition-colors"
         >
           <div class="text-xl">
-            <span class="material-symbols-outlined">schedule</span>
+            <UIcon name="i-lucide-clock" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-3xl font-black leading-none">
@@ -201,7 +143,7 @@ function getStatusIcon(status: string) {
           class="border border-black p-5 h-32 flex flex-col justify-between hover:bg-gray-50 transition-colors"
         >
           <div class="text-xl">
-            <span class="material-symbols-outlined">speed</span>
+            <UIcon name="i-lucide-gauge" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-3xl font-black leading-none">
@@ -221,11 +163,7 @@ function getStatusIcon(status: string) {
           <span
             class="bg-black text-white w-6 h-6 flex items-center justify-center text-xs"
           >
-            <span
-              class="material-symbols-outlined text-xs"
-              style="font-variation-settings: &quot;FILL&quot; 1"
-              >bolt</span
-            >
+            <UIcon name="i-lucide-zap" class="text-white w-3 h-3" />
           </span>
           Quick Actions
         </h3>
@@ -235,10 +173,10 @@ function getStatusIcon(status: string) {
             <button
               class="w-full border border-black py-3 px-4 flex items-center gap-3 hover:bg-gray-50 transition-colors text-left group"
             >
-              <span
-                class="material-symbols-outlined text-lg group-hover:scale-110 transition-transform"
-                >collections</span
-              >
+              <UIcon
+                name="i-lucide-images"
+                class="w-5 h-5 group-hover:scale-110 transition-transform"
+              />
               <span class="font-bold text-sm uppercase">Gallery</span>
             </button>
           </NuxtLink>
@@ -270,11 +208,7 @@ function getStatusIcon(status: string) {
             <span
               class="bg-black text-white w-6 h-6 flex items-center justify-center text-xs"
             >
-              <span
-                class="material-symbols-outlined text-xs"
-                style="font-variation-settings: &quot;FILL&quot; 1"
-                >history</span
-              >
+              <UIcon name="i-lucide-history" class="text-white w-3 h-3" />
             </span>
             Recent Activity
           </h3>
@@ -283,7 +217,7 @@ function getStatusIcon(status: string) {
             class="text-xs font-bold uppercase flex items-center gap-1 hover:underline"
           >
             View All
-            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            <UIcon name="i-lucide-arrow-right" class="w-4 h-4" />
           </NuxtLink>
         </div>
 
@@ -313,9 +247,7 @@ function getStatusIcon(status: string) {
                     : ''
                 "
               >
-                <span class="material-symbols-outlined">{{
-                  getStatusIcon(job.status)
-                }}</span>
+                <UIcon :name="getStatusIcon(job.status)" class="w-5 h-5" />
               </div>
               <div class="min-w-0">
                 <p class="font-bold text-sm truncate max-w-[150px] md:max-w-xs">
@@ -341,7 +273,7 @@ function getStatusIcon(status: string) {
           v-else
           class="flex-1 flex flex-col items-center justify-center py-12 text-gray-400 text-center"
         >
-          <span class="material-symbols-outlined text-4xl mb-2">inbox</span>
+          <UIcon name="i-lucide-inbox" class="w-10 h-10 mb-2" />
           <p class="text-sm font-medium">No hay actividad reciente</p>
           <NuxtLink
             :to="localePath('/app/studio')"

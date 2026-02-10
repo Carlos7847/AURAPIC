@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { ERROR_MESSAGES } from "~/constants";
+
 definePageMeta({
   layout: "auth",
 });
@@ -97,8 +100,7 @@ async function onSubmit() {
       });
     }, 2000);
   } catch (err: unknown) {
-    const errorObj = err as { message?: string };
-    errorMessage.value = errorObj.message || "Error al crear cuenta";
+    errorMessage.value = mapErrorToUserMessage(err, ERROR_MESSAGES.REGISTER);
   }
 }
 

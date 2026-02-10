@@ -24,13 +24,12 @@ onMounted(async () => {
   }
 });
 
-async function verifyEmail(verificationToken: string) {
+async function verifyEmail(_verificationToken: string) {
   isVerifying.value = true;
   errorMessage.value = "";
 
   try {
     // TODO: Implement actual email verification
-    console.log("Verifying token:", verificationToken);
 
     // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -51,7 +50,6 @@ async function verifyEmail(verificationToken: string) {
 
 async function resendEmail() {
   // TODO: Implement resend verification email
-  console.log("Resending verification email");
 }
 </script>
 

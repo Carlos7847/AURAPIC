@@ -1,6 +1,7 @@
 import type { Ref } from "vue";
-import { ERROR_MESSAGES, JOBS_CONFIG } from "~/constants";
-import type { ApiError } from "./useAuth";
+import { ERROR_MESSAGES } from "~/constants";
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { isApiError } from "~/types/api";
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -27,6 +28,7 @@ export interface Job {
   status: JobStatus;
   mode?: string;
   prompt?: string;
+  originalFilename?: string;
   resultUrl?: string;
   errorMessage?: string;
   createdAt: string;
@@ -59,6 +61,7 @@ export interface SearchJobsQuery {
 
 export const useJobs = () => {
   const api = useApi();
+  const { jobUpdated, latestJob, connect, disconnect } = useJobNotifications();
 
   // State
   const jobs: Ref<Job[]> = useState("jobs:list", () => []);
@@ -66,9 +69,6 @@ export const useJobs = () => {
   const jobsTotal = ref(0);
   const loading = ref(false);
   const error: Ref<string | null> = ref(null);
-
-  // Polling state
-  const pollingIntervals = new Map<string, NodeJS.Timeout>();
 
   // ============================================================================
   // PRIVATE HELPERS
@@ -120,18 +120,21 @@ export const useJobs = () => {
       activeJob.value = job;
 
       return job;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
+    } catch (err) {
       // Check for insufficient credits error
       if (
-        apiError.message?.toLowerCase().includes("credit") ||
-        apiError.message?.toLowerCase().includes("crédito")
+        isApiError(err) &&
+        (err.message?.toLowerCase().includes("credit") ||
+          err.message?.toLowerCase().includes("crédito"))
       ) {
         error.value = ERROR_MESSAGES.INSUFFICIENT_CREDITS;
       } else {
-        error.value = apiError.message || ERROR_MESSAGES.CREATE_JOB_FAILED;
+        error.value = mapErrorToUserMessage(
+          err,
+          ERROR_MESSAGES.CREATE_JOB_FAILED,
+        );
       }
-      throw apiError;
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -161,10 +164,12 @@ export const useJobs = () => {
       jobsTotal.value = response.total;
 
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_JOBS_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_JOBS_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -185,10 +190,9 @@ export const useJobs = () => {
       updateJobInState(job);
 
       return job;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_JOB_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.FETCH_JOB_FAILED);
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -212,10 +216,9 @@ export const useJobs = () => {
       );
 
       return response;
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.SEARCH_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(err, ERROR_MESSAGES.SEARCH_FAILED);
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -234,9 +237,6 @@ export const useJobs = () => {
         method: "DELETE",
       });
 
-      // Stop polling if active
-      stopPolling(id);
-
       // Update local state
       const job = jobs.value.find((j) => j.id === id);
       if (job) {
@@ -247,84 +247,49 @@ export const useJobs = () => {
       if (activeJob.value?.id === id) {
         activeJob.value.status = "cancelled";
       }
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
-      error.value = apiError.message || ERROR_MESSAGES.CANCEL_JOB_FAILED;
-      throw apiError;
+    } catch (err) {
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.CANCEL_JOB_FAILED,
+      );
+      throw err;
     } finally {
       loading.value = false;
     }
   }
 
-  /**
-   * Poll job status until completion
-   * Best Practice: Auto-refresh for better UX
-   */
-  async function pollJobStatus(
-    id: string,
-    onStatusChange?: (job: Job) => void,
-  ): Promise<Job> {
-    return new Promise((resolve, reject) => {
-      let attempts = 0;
-
-      const poll = async () => {
-        try {
-          const job = await getJob(id);
-
-          // Notify on status change
-          if (onStatusChange) {
-            onStatusChange(job);
-          }
-
-          // Check if job completed
-          if (isTerminalState(job.status)) {
-            stopPolling(id);
-            resolve(job);
-            return;
-          }
-
-          // Check max attempts
-          attempts++;
-          if (attempts >= JOBS_CONFIG.MAX_POLL_ATTEMPTS) {
-            stopPolling(id);
-            reject(new Error("Job polling timeout"));
-            return;
-          }
-        } catch (err) {
-          stopPolling(id);
-          reject(err);
-        }
-      };
-
-      // Start polling
-      const interval = setInterval(poll, JOBS_CONFIG.POLL_INTERVAL_MS);
-      pollingIntervals.set(id, interval);
-
-      // Initial poll
-      poll();
-    });
-  }
+  // ============================================================================
+  // WEBSOCKET INTEGRATION
+  // ============================================================================
 
   /**
-   * Stop polling for a specific job
-   * Helper for cleanup
+   * Handle real-time job status updates from WebSocket
    */
-  function stopPolling(id: string): void {
-    const interval = pollingIntervals.get(id);
-    if (interval) {
-      clearInterval(interval);
-      pollingIntervals.delete(id);
+  watch(jobUpdated, async () => {
+    if (latestJob.value) {
+      console.log("[JOBS] WebSocket job update:", latestJob.value);
+
+      // Fetch full job details to get all fields
+      try {
+        const fullJob = await getJob(latestJob.value.jobId);
+        updateJobInState(fullJob);
+      } catch (err) {
+        console.error("[JOBS] Failed to fetch full job details:", err);
+        // Fallback: Update with partial data from WebSocket event
+        const partialJob: Job = {
+          id: latestJob.value.jobId,
+          userId: latestJob.value.userId,
+          imageId: "", // Not provided in WS event
+          status: latestJob.value.status.toLowerCase() as JobStatus,
+          resultUrl: latestJob.value.resultUrl,
+          errorMessage: latestJob.value.errorMessage,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        updateJobInState(partialJob);
+      }
     }
-  }
-
-  /**
-   * Stop all active polling
-   * Helper for cleanup on unmount
-   */
-  function stopAllPolling(): void {
-    pollingIntervals.forEach((interval) => clearInterval(interval));
-    pollingIntervals.clear();
-  }
+  });
 
   /**
    * Clear jobs cache
@@ -336,9 +301,14 @@ export const useJobs = () => {
     activeJob.value = null;
   }
 
-  // Cleanup on unmount
+  // Connect WebSocket on mount
+  onMounted(() => {
+    connect();
+  });
+
+  // Disconnect WebSocket on unmount
   onUnmounted(() => {
-    stopAllPolling();
+    disconnect();
   });
 
   // ============================================================================
@@ -353,22 +323,14 @@ export const useJobs = () => {
     loading: readonly(loading),
     error: readonly(error),
 
-    // Methods
     createJob,
     fetchJobs,
     getJob,
     searchJobs,
     cancelJob,
-    pollJobStatus,
-    stopPolling,
-    stopAllPolling,
     clearJobs,
 
     // Utilities
     isTerminalState,
-
-    // Constants
-    POLL_INTERVAL_MS: JOBS_CONFIG.POLL_INTERVAL_MS,
-    MAX_POLL_ATTEMPTS: JOBS_CONFIG.MAX_POLL_ATTEMPTS,
   };
 };

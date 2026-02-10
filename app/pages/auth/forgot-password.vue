@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
+import { ERROR_MESSAGES } from "~/constants";
+
 definePageMeta({
   layout: "auth",
 });
@@ -25,10 +28,10 @@ async function onSubmit() {
     await forgotPassword({ email: email.value });
     isEmailSent.value = true;
   } catch (err: unknown) {
-    const errorObj = err as { message?: string };
-    // Error already set by useAuth, use it
-    errorMessage.value =
-      authError.value || errorObj.message || "Error al enviar el email";
+    errorMessage.value = mapErrorToUserMessage(
+      err,
+      ERROR_MESSAGES.FORGOT_PASSWORD,
+    );
   }
 }
 

@@ -1,6 +1,7 @@
 import type { Ref } from "vue";
 import { ERROR_MESSAGES } from "~/constants";
-import type { ApiError } from "./useAuth";
+import { DEFAULTS } from "~/constants/defaults";
+import { mapErrorToUserMessage } from "~/utils/errorMapper";
 
 export interface DashboardStats {
   credits: number;
@@ -22,6 +23,7 @@ export interface RecentActivity {
 interface JobSummary {
   id: string;
   mode?: string;
+  originalFilename?: string;
   status: "completed" | "processing" | "failed" | "queued";
   createdAt: string;
 }
@@ -47,7 +49,7 @@ export const useDashboard = () => {
   const error: Ref<string | null> = ref(null);
 
   /**
-   * Fetch dashboard statistics
+   * Fetch dashboard statistics (single API call)
    */
   async function fetchDashboardStats(): Promise<void> {
     loading.value = true;
@@ -56,55 +58,50 @@ export const useDashboard = () => {
     try {
       const { user, fetchUserProfile } = useAuth();
 
-      // 1. Refresh user profile for credits
-      await fetchUserProfile();
-
-      // 2. Fetch job counts (parallel requests)
-      //  using direct api.request to avoid affecting useJobs() global state
-      const [completed, failed, processing, queued] = await Promise.all([
-        api.request<JobsResponse>("/jobs?status=completed&limit=1"),
-        api.request<JobsResponse>("/jobs?status=failed&limit=1"),
-        api.request<JobsResponse>("/jobs?status=processing&limit=1"),
-        api.request<JobsResponse>("/jobs?status=queued&limit=1"),
-      ]);
-
-      const totalCompleted = completed.total || 0;
-      const totalFailed = failed.total || 0;
-      const totalProcessing = processing.total || 0;
-      const totalQueued = queued.total || 0;
-      const totalProcessed = totalCompleted + totalFailed;
-
-      // 3. Calculate derived stats
-      const successRate =
-        totalProcessed > 0
-          ? Math.round((totalCompleted / totalProcessed) * 100)
-          : 100;
-
-      // Calculate avg processing time from recent completed jobs
-      const avgTime = "1.8s"; // Default fallback
-      if (completed.data && completed.data.length > 0) {
-        // This is rough estimation as we don't have full duration data in summary, not yet
-        // without fetching more, keeping default for now
+      // 1. Refresh user profile for credits (independent try-catch)
+      try {
+        await fetchUserProfile();
+      } catch (profileErr) {
+        console.error(
+          "[Dashboard] Failed to refresh user profile:",
+          profileErr,
+        );
+        // We continue to try fetching stats even if profile update failed
       }
+
+      // 2. Fetch job counts in a single API call
+      interface DashboardStatsResponse {
+        completed: number;
+        failed: number;
+        processing: number;
+        queued: number;
+        successRate: number;
+        totalProcessed: number;
+        inQueue: number;
+      }
+
+      const dashboardStats =
+        await api.request<DashboardStatsResponse>("/dashboard/stats");
 
       stats.value = {
         credits: user.value?.credits || 0,
-        successRate,
-        processedToday: totalCompleted, // Using total completed for now as API doesn't support date filter
-        inQueue: totalProcessing + totalQueued,
-        avgProcessingTime: avgTime,
+        successRate: dashboardStats.successRate,
+        processedToday: dashboardStats.completed,
+        inQueue: dashboardStats.inQueue,
+        avgProcessingTime: DEFAULTS.AVG_PROCESSING_TIME,
       };
-    } catch (err: unknown) {
-      console.error("Failed to fetch dashboard stats:", err);
-      // Fallback to zeros/defaults on error rather than showing nothing
-      stats.value = {
-        credits: 0,
-        successRate: 0,
-        processedToday: 0,
-        inQueue: 0,
-        avgProcessingTime: "0s",
-      };
-      // Don't throw to prevent UI breaking, just log
+    } catch (err) {
+      console.error("[Dashboard] Failed to fetch stats:", err);
+      // Only reset if we really have nothing
+      if (!stats.value) {
+        stats.value = {
+          credits: 0,
+          successRate: 0,
+          processedToday: 0,
+          inQueue: 0,
+          avgProcessingTime: DEFAULTS.AVG_PROCESSING_TIME,
+        };
+      }
     } finally {
       loading.value = false;
     }
@@ -121,19 +118,20 @@ export const useDashboard = () => {
       // Fetch latest 5 jobs
       const response = await api.request<JobsResponse>("/jobs?limit=5");
 
-      // Map to RecentActivity interface
       recentActivity.value = response.data.map((job) => ({
         id: job.id,
-        filename: "Imagen Procesada", // Backend doesn't return filename yet in Job? We might need to fetch image details or store it in meta
-        mode: job.mode || "E-commerce Pro",
+        filename: job.originalFilename || DEFAULTS.FILENAME,
+        mode: job.mode || DEFAULTS.MODE,
         status: job.status,
         createdAt: job.createdAt,
-        size: "N/A", // Size not in job summary
+        size: DEFAULTS.NOT_AVAILABLE,
       }));
-    } catch (err: unknown) {
-      const apiError = err as ApiError;
+    } catch (err) {
       console.error("Failed to fetch recent activity:", err);
-      error.value = apiError.message || ERROR_MESSAGES.FETCH_ACTIVITY_FAILED;
+      error.value = mapErrorToUserMessage(
+        err,
+        ERROR_MESSAGES.FETCH_ACTIVITY_FAILED,
+      );
     } finally {
       loading.value = false;
     }

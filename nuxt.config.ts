@@ -29,8 +29,7 @@ export default defineNuxtConfig({
   // Runtime config for API integration
   runtimeConfig: {
     public: {
-      apiBase:
-        process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3001/api/v1",
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || "/api/v1",
       wsUrl: process.env.NUXT_PUBLIC_WS_URL || "ws://localhost:3001",
     },
   },
@@ -55,6 +54,8 @@ export default defineNuxtConfig({
     "/auth/**": { ssr: true },
     // App pages - SPA mode, no indexing
     "/app/**": { ssr: false },
+    // Proxy API requests to backend (fixes mixed content when using ngrok)
+    "/api/v1/**": { proxy: "http://localhost:3001/api/v1/**" },
   },
 
   future: {
@@ -66,6 +67,9 @@ export default defineNuxtConfig({
 
   // Strip console logs in production
   vite: {
+    server: {
+      allowedHosts: ["unjestingly-acknowledgeable-jacquelin.ngrok-free.dev"],
+    },
     esbuild: {
       drop:
         process.env.NODE_ENV === "production" ? ["console", "debugger"] : [],

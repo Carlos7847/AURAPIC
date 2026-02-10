@@ -18,8 +18,6 @@ const { connect, disconnect, creditsUpdated, isConnected, latestUpdate } =
 const loading = ref(true);
 const showSuccess = ref(false);
 const initialCredits = ref(0);
-const pollingInterval = ref<NodeJS.Timeout | null>(null);
-const wsTimeout = ref<NodeJS.Timeout | null>(null);
 
 onMounted(async () => {
   // 1. Get initial credit count
@@ -29,15 +27,7 @@ onMounted(async () => {
   // 2. Connect to WebSocket for real-time updates
   connect();
 
-  // 3. Set timeout for WebSocket - fallback to polling after 10s
-  wsTimeout.value = setTimeout(() => {
-    if (!creditsUpdated.value) {
-      console.warn("⚠️ WebSocket timeout, falling back to polling");
-      startPolling();
-    }
-  }, 10000);
-
-  // 4. Watch for credit updates via WebSocket
+  // 3. Watch for credit updates via WebSocket
   watch(creditsUpdated, (updated) => {
     if (updated) {
       handleCreditsReceived();
@@ -50,16 +40,6 @@ onUnmounted(() => {
 });
 
 function handleCreditsReceived() {
-  // Clear timeouts and intervals
-  if (wsTimeout.value) {
-    clearTimeout(wsTimeout.value);
-    wsTimeout.value = null;
-  }
-  if (pollingInterval.value) {
-    clearInterval(pollingInterval.value);
-    pollingInterval.value = null;
-  }
-
   // Show success state
   loading.value = false;
   showSuccess.value = true;
@@ -70,36 +50,7 @@ function handleCreditsReceived() {
   }, 3000);
 }
 
-// Fallback: Polling if WebSocket fails or times out
-function startPolling() {
-  let attempts = 0;
-  const maxAttempts = 10; // Max 30 seconds (10 * 3s)
-
-  pollingInterval.value = setInterval(async () => {
-    attempts++;
-
-    await fetchUserProfile();
-
-    // Check if credits were updated
-    if (user.value && user.value.credits > initialCredits.value) {
-      handleCreditsReceived();
-      return;
-    }
-
-    // Stop after max attempts
-    if (attempts >= maxAttempts) {
-      if (pollingInterval.value) {
-        clearInterval(pollingInterval.value);
-      }
-      loading.value = false;
-      // Could show error message here
-    }
-  }, 3000);
-}
-
 function cleanup() {
-  if (wsTimeout.value) clearTimeout(wsTimeout.value);
-  if (pollingInterval.value) clearInterval(pollingInterval.value);
   disconnect();
 }
 
@@ -146,10 +97,6 @@ const totalCredits = computed(() => user.value?.credits || 0);
             {{ isConnected ? "Conexión activa" : "Conectando..." }}
           </span>
         </div>
-
-        <p v-if="!isConnected" class="text-yellow-500 text-xs mt-2">
-          ⚠️ Usando método alternativo de verificación
-        </p>
       </div>
 
       <!-- Success State -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Global setup - Fonts are managed by @nuxt/fonts
+const isDev = import.meta.env.DEV;
 </script>
 
 <template>
@@ -27,7 +28,7 @@
               Restaurar aplicación
             </button>
             <div
-              v-if="import.meta.env.DEV"
+              v-if="isDev"
               class="mt-4 text-left p-4 bg-red-950/30 rounded-lg text-xs font-mono text-red-200 overflow-auto max-h-48"
             >
               {{ error }}

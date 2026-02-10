@@ -1,4 +1,5 @@
 import { useToken } from "~/composables/useToken";
+import { isApiError } from "~/types/api";
 import type { NitroFetchOptions } from "nitropack";
 
 export const useApi = () => {
@@ -29,12 +30,9 @@ export const useApi = () => {
       })) as T;
     } catch (err: unknown) {
       // Handle 401 Unauthorized - Attempt Token Refresh
-      const apiError = err as {
-        statusCode?: number;
-        response?: { status?: number };
-      };
       const isUnauthorized =
-        apiError.statusCode === 401 || apiError.response?.status === 401;
+        isApiError(err) &&
+        (err.statusCode === 401 || err.response?.status === 401);
 
       const retryOptions = options as NitroFetchOptions<string> & {
         _retry?: boolean;

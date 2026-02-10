@@ -17,6 +17,15 @@ export const ERROR_MESSAGES = {
   SESSION_EXPIRED: "Sesión expirada. Por favor, inicia sesión nuevamente.",
   PROFILE_FETCH: "Error al cargar perfil de usuario",
 
+  // Network & Generic
+  NETWORK_ERROR:
+    "No se pudo conectar al servidor. Verifica tu conexión a internet.",
+  SERVER_ERROR: "Error del servidor. Por favor, intenta más tarde.",
+  UNAUTHORIZED: "Tu sesión ha expirado. Por favor, inicia sesión nuevamente.",
+  FORBIDDEN: "No tienes permisos para realizar esta acción.",
+  NOT_FOUND: "El recurso solicitado no fue encontrado.",
+  UNKNOWN_ERROR: "Ocurrió un error inesperado. Por favor, intenta nuevamente.",
+
   // Jobs
   CREATE_JOB_FAILED: "Error al crear el trabajo de procesamiento",
   FETCH_JOBS_FAILED: "Error al cargar los trabajos",
@@ -28,7 +37,9 @@ export const ERROR_MESSAGES = {
   // Payments
   FETCH_PROVIDERS_FAILED: "Error al cargar proveedores de pago",
   FETCH_PACKAGES_FAILED: "Error al cargar paquetes de créditos",
+  FETCH_SUBSCRIPTION_FAILED: "Error al cargar información de suscripción",
   CREATE_PREFERENCE_FAILED: "Error al crear la preferencia de pago",
+  FETCH_HISTORY_FAILED: "Error al cargar el historial de pagos",
 
   // Uploads
   INVALID_FILE_TYPE:

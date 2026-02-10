@@ -2,6 +2,10 @@
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import type { JobStatus, Job } from "~/composables/useJobs";
+import {
+  getJobStatusColor as getStatusColor,
+  getJobStatusLabel as getStatusLabel,
+} from "~/constants/jobStatus";
 
 definePageMeta({
   layout: "dashboard",
@@ -21,11 +25,11 @@ const refreshing = ref(false);
 
 // Columns for UTable
 const columns = [
-  { key: "id", label: "ID" },
-  { key: "mode", label: "Tipo" },
-  { key: "status", label: "Estado" },
-  { key: "createdAt", label: "Creado" },
-  { key: "actions", label: "Acciones" },
+  { key: "id", label: "ID", id: "id" },
+  { key: "mode", label: "Tipo", id: "mode" },
+  { key: "status", label: "Estado", id: "status" },
+  { key: "createdAt", label: "Creado", id: "createdAt" },
+  { key: "actions", label: "Acciones", id: "actions" },
 ];
 
 // Status options for tabs
@@ -103,52 +107,9 @@ const formatDate = (dateStr: string) => {
   });
 };
 
-const getStatusColor = (status: string) => {
-  const map: Record<string, string> = {
-    queued: "neutral",
-    processing: "primary",
-    completed: "success",
-    failed: "error",
-    cancelled: "warning",
-  };
-  return map[status] || "neutral";
-};
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    queued: "En cola",
-    processing: "Procesando",
-    completed: "Completado",
-    failed: "Fallido",
-    cancelled: "Cancelado",
-  };
-  return map[status] || status;
-};
-
 // Lifecycle
 onMounted(() => {
   loadJobs();
-
-  // Auto-refresh active jobs
-  const interval = setInterval(() => {
-    // If we are viewing "processing" or "all", refresh silently
-    if (
-      ["all", "processing"].includes(selectedStatus.value) &&
-      !searchQuery.value
-    ) {
-      const status =
-        selectedStatus.value === "all"
-          ? undefined
-          : (selectedStatus.value as JobStatus);
-      fetchJobs({
-        status,
-        limit: pageCount.value,
-        offset: (page.value - 1) * pageCount.value,
-      });
-    }
-  }, 5000);
-
-  onUnmounted(() => clearInterval(interval));
 });
 
 // Watchers
