@@ -17,30 +17,31 @@ defineEmits<Emits>();
 </script>
 
 <template>
-  <div class="glass-panel p-8 text-center relative overflow-hidden">
+  <div
+    class="glass-panel p-8 text-center relative overflow-hidden border-2 border-black"
+  >
     <div
-      class="absolute inset-0 bg-gradient-to-b from-green-500/5 to-transparent pointer-events-none"
-    />
-
-    <div
-      class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-500/10 mb-6 ring-1 ring-green-500/20"
+      class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-green-50 mb-6 border-2 border-green-600"
     >
-      <UIcon name="i-lucide-check" class="w-6 h-6 text-green-500" />
+      <UIcon name="i-lucide-check" class="w-7 h-7 text-green-600" />
     </div>
 
-    <h2 class="text-2xl font-bold text-white mb-8">¡Resultados Listos!</h2>
+    <h2 class="text-2xl font-black text-black mb-8 uppercase tracking-tight">
+      ¡Resultados Listos!
+    </h2>
 
     <!-- Before/After comparison -->
     <div class="grid md:grid-cols-2 gap-8 max-w-2xl mx-auto mb-8">
       <div class="group">
         <div class="mb-3 flex items-center justify-center gap-2">
           <span
-            class="text-xs font-medium text-zinc-500 uppercase tracking-wider"
-            >Original</span
+            class="text-xs font-bold text-gray-500 uppercase tracking-wider"
           >
+            Original
+          </span>
         </div>
         <div
-          class="relative rounded-2xl overflow-hidden border border-white/10 aspect-square bg-zinc-900/50"
+          class="relative rounded-xl overflow-hidden border-2 border-gray-300 aspect-square bg-gray-50"
         >
           <img
             :src="originalImage"
@@ -52,18 +53,14 @@ defineEmits<Emits>();
 
       <div class="group">
         <div class="mb-3 flex items-center justify-center gap-2">
-          <span
-            class="text-xs font-medium text-indigo-400 uppercase tracking-wider"
-            >AuraPic AI</span
-          >
-          <UIcon name="i-lucide-sparkles" class="w-3 h-3 text-indigo-400" />
+          <span class="text-xs font-bold text-black uppercase tracking-wider">
+            AuraPic AI
+          </span>
+          <UIcon name="i-lucide-sparkles" class="w-3 h-3 text-black" />
         </div>
         <div
-          class="relative rounded-2xl overflow-hidden border border-indigo-500/30 aspect-square bg-gradient-to-br from-indigo-500/5 to-violet-500/5 shadow-2xl shadow-indigo-500/10"
+          class="relative rounded-xl overflow-hidden border-2 border-black aspect-square bg-gray-50"
         >
-          <div
-            class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"
-          />
           <img
             :src="resultImage"
             alt="Resultado"
@@ -76,7 +73,7 @@ defineEmits<Emits>();
     <!-- Actions -->
     <div class="flex flex-col sm:flex-row justify-center gap-4">
       <button
-        class="px-8 py-3 rounded-xl font-medium text-white shadow-lg bg-gradient-to-r from-indigo-500 to-indigo-600 hover:shadow-indigo-500/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+        class="px-8 py-3 rounded-lg font-bold text-white bg-black hover:bg-gray-800 transition-all flex items-center justify-center gap-2 uppercase tracking-wide shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
         @click="$emit('download')"
       >
         <UIcon name="i-lucide-download" class="w-5 h-5" />
@@ -84,7 +81,7 @@ defineEmits<Emits>();
       </button>
 
       <button
-        class="px-8 py-3 rounded-xl font-medium text-zinc-300 border border-white/10 hover:bg-white/5 hover:text-white transition-all flex items-center justify-center gap-2"
+        class="px-8 py-3 rounded-lg font-bold text-black border-2 border-black hover:bg-gray-50 transition-all flex items-center justify-center gap-2 uppercase tracking-wide"
         @click="$emit('reset')"
       >
         <UIcon name="i-lucide-refresh-ccw" class="w-4 h-4" />

@@ -87,7 +87,7 @@ function formatDate(dateStr: string) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
-  }); // Fixed date parsing
+  });
 }
 
 function getStatusConfig(status: string) {
@@ -95,29 +95,25 @@ function getStatusConfig(status: string) {
     case "completed":
       return {
         label: "Completado",
-        color: "#4ade80",
-        bg: "rgba(34, 197, 94, 0.1)",
+        classes: "text-green-700 bg-green-50 border-green-300",
         icon: "i-lucide-check-circle",
       };
     case "processing":
       return {
         label: "Procesando",
-        color: "#facc15",
-        bg: "rgba(234, 179, 8, 0.1)",
+        classes: "text-amber-700 bg-amber-50 border-amber-300",
         icon: "i-lucide-loader-2",
       };
     case "failed":
       return {
         label: "Error",
-        color: "#f87171",
-        bg: "rgba(239, 68, 68, 0.1)",
+        classes: "text-red-700 bg-red-50 border-red-300",
         icon: "i-lucide-x-circle",
       };
     default:
       return {
         label: "En cola",
-        color: "#a1a1aa",
-        bg: "rgba(113, 113, 122, 0.1)",
+        classes: "text-gray-700 bg-gray-50 border-gray-300",
         icon: "i-lucide-clock",
       };
   }
@@ -163,8 +159,10 @@ function getJobName(job: Job) {
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
     >
       <div>
-        <h2 class="text-xl font-semibold text-white">Tus Imágenes</h2>
-        <p class="text-sm text-zinc-500">
+        <h2 class="text-2xl font-black uppercase tracking-tight text-black">
+          Tus Imágenes
+        </h2>
+        <p class="text-sm text-gray-500 font-medium">
           {{ filteredImages.length }} imagen{{
             filteredImages.length !== 1 ? "es" : ""
           }}
@@ -178,16 +176,16 @@ function getJobName(job: Job) {
             v-model="searchQuery"
             type="text"
             placeholder="Buscar..."
-            class="w-full bg-zinc-900 border border-white/10 rounded-lg px-4 py-2 pl-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            class="w-full bg-white border-2 border-gray-300 rounded-lg px-4 py-2 pl-10 text-sm text-black placeholder-gray-400 focus:outline-none focus:border-black transition-colors font-medium"
             @input="handleSearch"
           />
           <UIcon
             name="i-lucide-search"
-            class="absolute left-3 top-2.5 w-4 h-4 text-zinc-500"
+            class="absolute left-3 top-2.5 w-4 h-4 text-gray-400"
           />
           <button
             v-if="searchQuery"
-            class="absolute right-3 top-2.5 text-zinc-500 hover:text-white"
+            class="absolute right-3 top-2.5 text-gray-400 hover:text-black"
             @click="clearSearch"
           >
             <UIcon name="i-lucide-x" class="w-4 h-4" />
@@ -198,7 +196,7 @@ function getJobName(job: Job) {
         <div class="relative">
           <select
             v-model="statusFilter"
-            class="appearance-none bg-zinc-900 border border-white/10 rounded-lg px-4 py-2 pr-8 text-sm text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+            class="appearance-none bg-white border-2 border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm text-black focus:outline-none focus:border-black cursor-pointer font-medium"
           >
             <option value="all">Todas</option>
             <option value="completed">Completadas</option>
@@ -207,7 +205,7 @@ function getJobName(job: Job) {
           </select>
           <UIcon
             name="i-lucide-chevron-down"
-            class="absolute right-3 top-2.5 w-4 h-4 text-zinc-500 pointer-events-none"
+            class="absolute right-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none"
           />
         </div>
 
@@ -215,21 +213,21 @@ function getJobName(job: Job) {
         <div class="relative">
           <select
             v-model="sortBy"
-            class="appearance-none bg-zinc-900 border border-white/10 rounded-lg px-4 py-2 pr-8 text-sm text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+            class="appearance-none bg-white border-2 border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm text-black focus:outline-none focus:border-black cursor-pointer font-medium"
           >
             <option value="newest">Más recientes</option>
             <option value="oldest">Más antiguas</option>
           </select>
           <UIcon
             name="i-lucide-chevron-down"
-            class="absolute right-3 top-2.5 w-4 h-4 text-zinc-500 pointer-events-none"
+            class="absolute right-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none"
           />
         </div>
 
         <!-- New image button -->
         <NuxtLink :to="localePath('/app/studio')">
           <button
-            class="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500/10 text-indigo-400 text-sm font-medium hover:bg-indigo-500/20 transition-colors border border-indigo-500/20 shrink-0"
+            class="flex items-center gap-2 px-4 py-2 rounded-lg bg-black text-white text-sm font-bold uppercase tracking-wide hover:bg-gray-800 transition-colors border-2 border-black shrink-0"
           >
             <UIcon name="i-lucide-plus" class="w-4 h-4" />
             Nueva
@@ -241,26 +239,26 @@ function getJobName(job: Job) {
     <!-- Loading State -->
     <div
       v-if="loading && jobs.length === 0"
-      class="glass-panel p-16 text-center flex items-center justify-center"
+      class="border-2 border-black rounded-xl p-16 text-center flex items-center justify-center"
     >
       <UIcon
         name="i-lucide-loader-2"
-        class="w-10 h-10 text-indigo-500 animate-spin"
+        class="w-10 h-10 text-black animate-spin"
       />
     </div>
 
     <!-- Empty state -->
     <div
       v-else-if="filteredImages.length === 0"
-      class="glass-panel p-16 text-center"
+      class="border-2 border-black rounded-xl p-16 text-center"
     >
       <div
-        class="w-20 h-20 mx-auto mb-6 bg-white/5 rounded-full flex items-center justify-center"
+        class="w-20 h-20 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center border-2 border-black"
       >
-        <UIcon name="i-lucide-images" class="w-10 h-10 text-zinc-600" />
+        <UIcon name="i-lucide-images" class="w-10 h-10 text-black" />
       </div>
-      <h3 class="text-lg font-semibold text-white mb-2">No hay imágenes</h3>
-      <p class="text-zinc-500 mb-8 max-w-sm mx-auto">
+      <h3 class="text-lg font-bold text-black mb-2">No hay imágenes</h3>
+      <p class="text-gray-500 mb-8 max-w-sm mx-auto font-medium">
         {{
           statusFilter === "all"
             ? "Aún no has procesado ninguna imagen. ¡Comienza ahora!"
@@ -268,7 +266,9 @@ function getJobName(job: Job) {
         }}
       </p>
       <NuxtLink :to="localePath('/app/studio')">
-        <button class="btn-primary">
+        <button
+          class="bg-black text-white font-bold text-sm uppercase px-6 py-3 rounded-lg hover:bg-gray-800 transition-colors inline-flex items-center gap-2 tracking-wide"
+        >
           <UIcon name="i-lucide-sparkles" class="w-4 h-4" />
           Crear Primera Imagen
         </button>
@@ -280,12 +280,12 @@ function getJobName(job: Job) {
       <div
         v-for="image in filteredImages"
         :key="image.id"
-        class="group relative glass-panel overflow-hidden hover:bg-white/[0.04] transition-all cursor-pointer"
+        class="group relative border-2 border-gray-200 rounded-xl overflow-hidden hover:border-black hover:shadow-lg transition-all cursor-pointer bg-white"
         @click="openPreview(image)"
       >
         <!-- Thumbnail -->
         <div
-          class="aspect-square bg-zinc-900/50 flex items-center justify-center relative overflow-hidden"
+          class="aspect-square bg-gray-50 flex items-center justify-center relative overflow-hidden"
         >
           <!-- Show result url if available, else placeholder icon -->
           <img
@@ -294,7 +294,7 @@ function getJobName(job: Job) {
             class="w-full h-full object-cover transition-transform group-hover:scale-105"
             loading="lazy"
           />
-          <UIcon v-else name="i-lucide-image" class="w-12 h-12 text-zinc-700" />
+          <UIcon v-else name="i-lucide-image" class="w-12 h-12 text-gray-300" />
 
           <!-- Status overlay -->
           <div
@@ -304,9 +304,9 @@ function getJobName(job: Job) {
             <div class="text-center text-white">
               <UIcon
                 name="i-lucide-loader-2"
-                class="w-8 h-8 animate-spin mx-auto mb-2 text-indigo-400"
+                class="w-8 h-8 animate-spin mx-auto mb-2"
               />
-              <span class="text-sm font-medium">{{
+              <span class="text-sm font-bold">{{
                 image.status === "queued" ? "En Cola" : "Procesando..."
               }}</span>
             </div>
@@ -314,18 +314,18 @@ function getJobName(job: Job) {
 
           <!-- Hover overlay -->
           <div
-            class="absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-all opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2"
+            class="absolute inset-0 bg-black/50 transition-all opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2"
           >
             <button
               title="Ver"
-              class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white"
+              class="p-2.5 rounded-full bg-white text-black hover:bg-gray-100 transition-colors"
             >
               <UIcon name="i-lucide-eye" class="w-5 h-5" />
             </button>
             <button
               v-if="image.resultUrl"
               title="Descargar"
-              class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white"
+              class="p-2.5 rounded-full bg-white text-black hover:bg-gray-100 transition-colors"
               @click.stop="downloadImage(image)"
             >
               <UIcon name="i-lucide-download" class="w-5 h-5" />
@@ -334,20 +334,17 @@ function getJobName(job: Job) {
         </div>
 
         <!-- Info -->
-        <div class="p-4 border-t border-white/5">
-          <p class="text-sm font-medium text-white truncate mb-2">
+        <div class="p-4 border-t-2 border-gray-200">
+          <p class="text-sm font-bold text-black truncate mb-2">
             {{ getJobName(image) }}
           </p>
           <div class="flex items-center justify-between">
-            <span class="text-xs text-zinc-500">{{
+            <span class="text-xs text-gray-500 font-medium">{{
               formatDate(image.createdAt)
             }}</span>
             <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-medium flex items-center gap-1"
-              :style="{
-                background: getStatusConfig(image.status).bg,
-                color: getStatusConfig(image.status).color,
-              }"
+              class="px-2 py-0.5 rounded text-[10px] font-black uppercase border"
+              :class="getStatusConfig(image.status).classes"
             >
               {{ getStatusConfig(image.status).label }}
             </span>
@@ -361,28 +358,25 @@ function getJobName(job: Job) {
       <template #content>
         <div
           v-if="selectedImage"
-          class="h-full flex flex-col bg-zinc-950 text-white"
+          class="h-full flex flex-col bg-white text-black"
         >
           <!-- Header -->
           <div
-            class="flex items-center justify-between p-6 border-b border-white/10"
+            class="flex items-center justify-between p-6 border-b-2 border-black"
           >
             <div>
-              <h3 class="text-lg font-semibold text-white">
+              <h3 class="text-lg font-bold text-black">
                 {{ getJobName(selectedImage) }}
               </h3>
-              <p class="text-sm text-zinc-500">
+              <p class="text-sm text-gray-500 font-medium">
                 {{ selectedImage.mode }} •
                 {{ formatDate(selectedImage.createdAt) }}
               </p>
             </div>
             <div class="flex items-center gap-4">
               <span
-                class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5"
-                :style="{
-                  background: getStatusConfig(selectedImage.status).bg,
-                  color: getStatusConfig(selectedImage.status).color,
-                }"
+                class="px-3 py-1 rounded text-xs font-black uppercase flex items-center gap-1.5 border"
+                :class="getStatusConfig(selectedImage.status).classes"
               >
                 <UIcon
                   :name="getStatusConfig(selectedImage.status).icon"
@@ -395,7 +389,7 @@ function getJobName(job: Job) {
               </span>
 
               <button
-                class="p-2 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+                class="p-2 rounded-lg hover:bg-gray-100 text-black transition-colors border-2 border-transparent hover:border-black"
                 @click="closePreview"
               >
                 <UIcon name="i-lucide-x" class="w-6 h-6" />
@@ -405,17 +399,17 @@ function getJobName(job: Job) {
 
           <!-- Image preview -->
           <div
-            class="flex-1 bg-zinc-900/50 flex items-center justify-center p-8 relative overflow-hidden"
+            class="flex-1 bg-gray-50 flex items-center justify-center p-8 relative overflow-hidden"
           >
-            <!-- Background pattern -->
+            <!-- Background pattern (checkerboard for transparency) -->
             <div
-              class="absolute inset-0 opacity-10"
+              class="absolute inset-0 opacity-5"
               style="
                 background-image:
-                  linear-gradient(45deg, #27272a 25%, transparent 25%),
-                  linear-gradient(-45deg, #27272a 25%, transparent 25%),
-                  linear-gradient(45deg, transparent 75%, #27272a 75%),
-                  linear-gradient(-45deg, transparent 75%, #27272a 75%);
+                  linear-gradient(45deg, #000 25%, transparent 25%),
+                  linear-gradient(-45deg, #000 25%, transparent 25%),
+                  linear-gradient(45deg, transparent 75%, #000 75%),
+                  linear-gradient(-45deg, transparent 75%, #000 75%);
                 background-size: 20px 20px;
                 background-position:
                   0 0,
@@ -428,21 +422,21 @@ function getJobName(job: Job) {
             <img
               v-if="selectedImage.resultUrl"
               :src="selectedImage.resultUrl"
-              class="max-w-full max-h-full object-contain relative z-10 shadow-2xl"
+              class="max-w-full max-h-full object-contain relative z-10 shadow-2xl rounded-lg border-2 border-black"
             />
             <UIcon
               v-else
               name="i-lucide-image"
-              class="w-32 h-32 text-zinc-800 relative z-10"
+              class="w-32 h-32 text-gray-300 relative z-10"
             />
           </div>
 
           <!-- Footer/Actions -->
           <div
-            class="p-6 border-t border-white/10 bg-zinc-950 flex justify-between items-center"
+            class="p-6 border-t-2 border-black bg-white flex justify-between items-center"
           >
             <button
-              class="text-red-400 hover:text-red-300 hover:bg-red-500/10 px-4 py-2 rounded-lg transition-colors text-sm font-medium flex items-center gap-2"
+              class="text-red-600 hover:text-red-700 hover:bg-red-50 px-4 py-2 rounded-lg transition-colors text-sm font-bold flex items-center gap-2 border-2 border-transparent hover:border-red-300"
               @click="deleteImage(selectedImage)"
             >
               <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
@@ -451,7 +445,7 @@ function getJobName(job: Job) {
             <div class="flex gap-3">
               <button
                 v-if="selectedImage.status === 'failed'"
-                class="px-4 py-2 rounded-lg border border-white/10 text-white hover:bg-white/5 transition-colors text-sm font-medium flex items-center gap-2"
+                class="px-4 py-2 rounded-lg border-2 border-black text-black hover:bg-gray-50 transition-colors text-sm font-bold flex items-center gap-2 uppercase"
                 @click="retryImage(selectedImage)"
               >
                 <UIcon name="i-lucide-refresh-cw" class="w-4 h-4" />
@@ -462,7 +456,7 @@ function getJobName(job: Job) {
                   selectedImage.status === 'completed' &&
                   selectedImage.resultUrl
                 "
-                class="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors text-sm font-medium flex items-center gap-2 shadow-lg shadow-indigo-500/20"
+                class="px-6 py-2 rounded-lg bg-black text-white hover:bg-gray-800 transition-colors text-sm font-bold flex items-center gap-2 uppercase tracking-wide border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
                 @click="downloadImage(selectedImage)"
               >
                 <UIcon name="i-lucide-download" class="w-4 h-4" />

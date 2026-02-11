@@ -17,7 +17,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const variantClasses = computed(() => {
   const variants = {
-    solid: "bg-black text-white border border-black hover:bg-[#222]",
+    solid:
+      "bg-black text-white border-2 border-black hover:bg-white hover:text-black",
     outline:
       "bg-transparent text-black border border-black hover:bg-black hover:text-white",
     ghost: "bg-transparent text-black hover:bg-black/5",

@@ -15,6 +15,7 @@ export const MOCK_CREDIT_PACKAGES: CreditPackage[] = [
     currency: "PEN",
     description: "Perfecto para probar el motor.",
     active: true,
+    features: ["10 Créditos", "Calidad Estándar HD", "1 Usuario"],
   },
   {
     id: "pkg_pro",
@@ -24,6 +25,13 @@ export const MOCK_CREDIT_PACKAGES: CreditPackage[] = [
     currency: "PEN",
     description: "Para vendedores profesionales.",
     active: true,
+    features: [
+      "60 Créditos",
+      "Exportación 4K Ultra-Res",
+      "Procesamiento por Lotes",
+      "Soporte Prioritario",
+      "Acceso API",
+    ],
     metadata: {
       popular: true,
       badge: "Más Popular",
@@ -38,6 +46,13 @@ export const MOCK_CREDIT_PACKAGES: CreditPackage[] = [
     currency: "PEN",
     description: "Alto volumen de operaciones.",
     active: true,
+    features: [
+      "150 Créditos",
+      "Modelos Personalizados",
+      "Servidor Dedicado",
+      "Acuerdo SLA",
+      "Marca Blanca",
+    ],
     metadata: {
       discount: 0.33,
     },

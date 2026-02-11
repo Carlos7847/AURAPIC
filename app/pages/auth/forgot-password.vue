@@ -35,11 +35,8 @@ async function onSubmit() {
   }
 }
 
-// Watch for auth errors
 watch(authError, (newError) => {
-  if (newError) {
-    errorMessage.value = newError;
-  }
+  if (newError) errorMessage.value = newError;
 });
 </script>
 
@@ -49,82 +46,104 @@ watch(authError, (newError) => {
     <template v-if="isEmailSent">
       <div class="text-center">
         <div
-          class="w-16 h-16 mx-auto mb-6 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center"
+          class="w-20 h-20 mx-auto mb-8 bg-green-50 border-2 border-black flex items-center justify-center shadow-[4px_4px_0px_0px_#000]"
         >
-          <UIcon name="i-lucide-mail-check" class="w-8 h-8 text-green-600" />
+          <UIcon name="i-lucide-mail-check" class="w-10 h-10 text-black" />
         </div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+        <h1
+          class="text-2xl font-black text-black mb-4 uppercase tracking-tighter"
+        >
           Revisa tu email
         </h1>
-        <p class="text-gray-600 dark:text-gray-400 mb-6">
-          Hemos enviado instrucciones para restablecer tu contraseña a
-          <strong class="text-gray-900 dark:text-white">{{ email }}</strong>
+        <p class="text-gray-600 mb-8 font-medium">
+          Hemos enviado instrucciones para restablecer tu contraseña a<br />
+          <strong class="text-black bg-yellow-100 px-1 border border-black">{{
+            email
+          }}</strong>
         </p>
-        <p class="text-sm text-gray-500 mb-8">
-          Si no lo ves, revisa tu carpeta de spam.
-        </p>
-
-        <NuxtLink
-          :to="localePath('/auth/login')"
-          class="text-sm text-blue-600 hover:text-blue-700"
+        <div
+          class="p-4 bg-gray-50 border-2 border-black text-left mb-8 text-sm text-gray-600"
         >
-          ← Volver al inicio de sesión
+          <p class="font-bold text-black mb-1">
+            <UIcon
+              name="i-lucide-info"
+              class="w-4 h-4 inline-block mr-1 mb-0.5"
+            />
+            ¿No lo ves?
+          </p>
+          Revisa tu carpeta de spam o promociones.
+        </div>
+
+        <NuxtLink :to="localePath('/auth/login')">
+          <UiButton variant="outline" block>
+            Volver al inicio de sesión
+          </UiButton>
         </NuxtLink>
       </div>
     </template>
 
     <!-- Form state -->
     <template v-else>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-        ¿Olvidaste tu contraseña?
-      </h1>
-      <p class="text-gray-600 dark:text-gray-400 mb-8">
-        Ingresa tu email y te enviaremos instrucciones para restablecerla.
-      </p>
+      <div class="mb-8">
+        <NuxtLink
+          :to="localePath('/auth/login')"
+          class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-black mb-6 transition-colors"
+        >
+          <UIcon name="i-lucide-arrow-left" class="w-4 h-4" />
+          Volver
+        </NuxtLink>
+        <h1
+          class="text-3xl font-black text-black mb-2 uppercase tracking-tighter"
+        >
+          ¿Olvidaste tu <span class="font-mono">Pass?</span>
+        </h1>
+        <p class="text-gray-600 text-sm font-medium">
+          Tranquilo, pasa todo el tiempo. Ingresa tu email.
+        </p>
+      </div>
 
       <!-- Error Alert -->
-      <UAlert
+      <div
         v-if="errorMessage"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-alert-circle"
-        :title="errorMessage"
-        class="mb-6"
-        :close-button="{ icon: 'i-lucide-x', color: 'error', variant: 'link' }"
-        @close="errorMessage = ''"
-      />
+        class="mb-6 p-4 bg-red-50 border-2 border-black flex items-start gap-3 shadow-[4px_4px_0px_0px_#000]"
+      >
+        <UiIcon name="error" size="sm" class="text-black mt-0.5" />
+        <p class="text-black text-sm font-bold">
+          {{ errorMessage }}
+        </p>
+      </div>
 
-      <form class="space-y-4" @submit.prevent="onSubmit">
-        <UFormField label="Email" required>
-          <UInput
+      <form class="space-y-6" @submit.prevent="onSubmit">
+        <div class="space-y-2">
+          <label
+            for="email"
+            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black block"
+          >
+            Email
+          </label>
+          <input
+            id="email"
             v-model="email"
             type="email"
             placeholder="tu@email.com"
-            icon="i-lucide-mail"
-            size="lg"
+            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all font-medium"
             autocomplete="email"
+            required
           />
-        </UFormField>
+        </div>
 
-        <UButton
+        <UiButton
           type="submit"
+          variant="solid"
           size="lg"
           block
+          :shadow="true"
           :loading="loading"
           :disabled="!email"
         >
           Enviar Instrucciones
-        </UButton>
+        </UiButton>
       </form>
-
-      <p class="mt-8 text-center">
-        <NuxtLink
-          :to="localePath('/auth/login')"
-          class="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600"
-        >
-          ← Volver al inicio de sesión
-        </NuxtLink>
-      </p>
     </template>
   </div>
 </template>

@@ -42,22 +42,20 @@ function handleDrop(event: DragEvent) {
     class="glass-panel rounded-2xl border-2 border-dashed p-12 text-center transition-all group cursor-pointer"
     :class="
       isDragging
-        ? 'border-indigo-500/50 bg-indigo-500/5'
-        : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'
+        ? 'border-black bg-gray-50'
+        : 'border-gray-300 hover:border-black hover:bg-gray-50'
     "
     @dragover.prevent="isDragging = true"
     @dragleave.prevent="isDragging = false"
     @drop.prevent="handleDrop"
   >
     <div
-      class="w-16 h-16 mx-auto mb-6 bg-indigo-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+      class="w-16 h-16 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300 border-2 border-black"
     >
-      <UIcon name="i-lucide-upload-cloud" class="w-8 h-8 text-indigo-400" />
+      <UIcon name="i-lucide-upload-cloud" class="w-8 h-8 text-black" />
     </div>
-    <h3 class="text-xl font-semibold text-white mb-2">
-      Arrastra tu imagen aquí
-    </h3>
-    <p class="text-zinc-400 mb-8 max-w-sm mx-auto">
+    <h3 class="text-xl font-bold text-black mb-2">Arrastra tu imagen aquí</h3>
+    <p class="text-gray-500 mb-8 max-w-sm mx-auto font-medium">
       Soporta JPG, PNG y WebP de alta calidad.
       <br />{{ maxSizeMsg }}
     </p>
@@ -70,7 +68,10 @@ function handleDrop(event: DragEvent) {
       @change="handleFileSelect"
     />
     <label for="file-upload">
-      <span class="btn-primary cursor-pointer px-8 py-3 rounded-xl inline-flex">
+      <span
+        class="bg-black text-white font-bold text-sm uppercase cursor-pointer px-8 py-3 rounded-lg inline-flex items-center gap-2 hover:bg-gray-800 transition-colors tracking-wide"
+      >
+        <UIcon name="i-lucide-image-plus" class="w-4 h-4" />
         Seleccionar Imagen
       </span>
     </label>

@@ -43,6 +43,7 @@ export interface CreditPackage {
   currency: string;
   description?: string;
   active?: boolean;
+  features?: readonly string[];
   metadata?: {
     popular?: boolean;
     discount?: number;

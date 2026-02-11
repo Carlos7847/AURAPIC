@@ -48,7 +48,7 @@ const localePath = useLocalePath();
         <div
           class="mb-8 w-20 h-20 border-2 border-black bg-white flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
         >
-          <UiIcon name="bolt" size="xl" :filled="true" :weight="700" />
+          <UiIcon name="i-lucide-camera" size="xl" />
         </div>
 
         <h2

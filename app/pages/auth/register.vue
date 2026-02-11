@@ -33,7 +33,6 @@ function validateFieldLocal(
   if (error) {
     fieldErrors.value[field] = error;
   } else {
-    // avoid dynamic delete
     const { [field]: _, ...rest } = fieldErrors.value;
     fieldErrors.value = rest;
   }
@@ -67,9 +66,7 @@ async function onSubmit() {
 
   if (!result.success) {
     fieldErrors.value = result.errors;
-    // Show first error message in main alert if generic error is preferred,
-    // or keep individual field errors.
-    errorMessage.value = "Por favor corrige los errores en el formulario";
+    errorMessage.value = "Por favor corrige los errores";
     return;
   }
 
@@ -84,15 +81,11 @@ async function onSubmit() {
     });
 
     const registeredEmail = form.email;
-
     form.fullName = "";
     form.email = "";
     form.password = "";
-
-    // Register success
     isSuccess.value = true;
 
-    // Redirect to login after delay with email pre-filled
     redirectTimeout.value = setTimeout(() => {
       navigateTo({
         path: localePath("/auth/login"),
@@ -109,51 +102,51 @@ async function registerWithGoogle() {
   errorMessage.value = "Google OAuth no implementado aún";
 }
 
-// Watch for auth errors
 watch(authError, (newError) => {
-  if (newError) {
-    errorMessage.value = newError;
-  }
+  if (newError) errorMessage.value = newError;
 });
 
-// Cleanup timeout on unmount to prevent memory leak
 onBeforeUnmount(() => {
-  if (redirectTimeout.value) {
-    clearTimeout(redirectTimeout.value);
-  }
+  if (redirectTimeout.value) clearTimeout(redirectTimeout.value);
 });
 </script>
 
 <template>
   <div>
-    <h1 class="text-3xl font-black text-black mb-2 uppercase tracking-tighter">
-      Crear <span class="mono-label">Cuenta</span>
+    <h1 class="text-4xl font-black text-black mb-2 uppercase tracking-tighter">
+      Crear <span class="font-mono">Cuenta</span>
     </h1>
     <p class="text-gray-600 mb-8 text-sm font-medium">
-      10 créditos gratis para empezar
+      10 créditos gratis para empezar tu viaje.
     </p>
 
     <!-- Success Alert -->
     <div
       v-if="isSuccess"
-      class="mb-6 p-4 bg-green-50 border-2 border-green-500 flex items-start gap-3"
+      class="mb-6 p-4 bg-green-50 border-2 border-black flex items-start gap-4 shadow-[4px_4px_0px_0px_#000]"
     >
-      <span class="material-symbols-outlined text-green-600">check_circle</span>
+      <div
+        class="w-6 h-6 bg-green-500 text-white flex items-center justify-center border border-black"
+      >
+        <UiIcon name="check" size="xs" />
+      </div>
       <div>
-        <p class="text-green-800 text-sm font-bold uppercase">
-          ¡Cuenta creada!
+        <p class="text-black text-sm font-black uppercase tracking-wide">
+          ¡Cuenta creada exitosamente!
         </p>
-        <p class="text-green-700 text-xs mt-1">Redireccionando al login...</p>
+        <p class="text-gray-600 text-xs mt-1 font-medium font-mono">
+          Redireccionando al login...
+        </p>
       </div>
     </div>
 
     <!-- Error Alert -->
     <div
       v-if="errorMessage && !isSuccess"
-      class="mb-6 p-4 bg-red-50 border-2 border-red-500 flex items-start gap-3"
+      class="mb-6 p-4 bg-red-50 border-2 border-black flex items-start gap-3 shadow-[4px_4px_0px_0px_#000]"
     >
-      <UiIcon name="error" size="sm" class="text-red-500 mt-0.5" />
-      <p class="text-red-700 text-sm font-medium">
+      <UiIcon name="error" size="sm" class="text-black mt-0.5" />
+      <p class="text-black text-sm font-bold">
         {{ errorMessage }}
       </p>
     </div>
@@ -161,41 +154,43 @@ onBeforeUnmount(() => {
     <div v-if="!isSuccess">
       <!-- Google Register -->
       <button
-        class="w-full flex items-center justify-center gap-3 py-3 px-4 border-2 border-black bg-white hover:bg-black hover:text-white text-black transition-all font-bold uppercase text-xs tracking-widest mb-6"
+        class="w-full flex items-center justify-center gap-3 py-3 px-4 border-2 border-black bg-white hover:bg-gray-50 text-black transition-all font-bold uppercase text-xs tracking-widest mb-8 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
         @click="registerWithGoogle"
       >
-        <UiIcon name="login" size="sm" />
+        <UiIcon name="i-logos-google-icon" size="sm" />
         Continuar con Google
       </button>
 
       <!-- Divider -->
-      <div class="relative mb-6">
+      <div class="relative mb-8">
         <div class="absolute inset-0 flex items-center">
-          <div class="w-full border-t-2 border-black" />
+          <div class="w-full border-t-2 border-dashed border-gray-300" />
         </div>
         <div class="relative flex justify-center text-xs uppercase">
           <span
             class="px-3 bg-white text-gray-500 font-mono font-bold tracking-widest"
           >
-            O REGÍSTRATE CON EMAIL
+            O regístrate con email
           </span>
         </div>
       </div>
 
       <!-- Register Form -->
-      <form class="space-y-5" @submit.prevent="onSubmit">
+      <form class="space-y-6" @submit.prevent="onSubmit">
         <div class="space-y-2">
           <label
-            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black"
+            for="fullName"
+            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black block"
           >
             Nombre Completo
           </label>
           <input
+            id="fullName"
             v-model="form.fullName"
             type="text"
             placeholder="Juan Pérez"
-            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
-            :class="{ 'border-red-500 bg-red-50': fieldErrors.fullName }"
+            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all font-medium"
+            :class="{ 'border-red-500': fieldErrors.fullName }"
             autocomplete="name"
             minlength="2"
             maxlength="100"
@@ -217,16 +212,18 @@ onBeforeUnmount(() => {
 
         <div class="space-y-2">
           <label
-            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black"
+            for="email"
+            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black block"
           >
             Email
           </label>
           <input
+            id="email"
             v-model="form.email"
             type="email"
             placeholder="tu@email.com"
-            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
-            :class="{ 'border-red-500 bg-red-50': fieldErrors.email }"
+            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all font-medium"
+            :class="{ 'border-red-500': fieldErrors.email }"
             autocomplete="email"
             maxlength="255"
             required
@@ -247,16 +244,18 @@ onBeforeUnmount(() => {
 
         <div class="space-y-2">
           <label
-            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black"
+            for="password"
+            class="text-[10px] font-mono font-bold tracking-widest uppercase text-black block"
           >
             Contraseña
           </label>
           <input
+            id="password"
             v-model="form.password"
             type="password"
             placeholder="Mínimo 8 caracteres"
-            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-black/10 transition-all font-medium"
-            :class="{ 'border-red-500 bg-red-50': fieldErrors.password }"
+            class="w-full bg-white border-2 border-black px-4 py-3 text-black placeholder-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all font-medium"
+            :class="{ 'border-red-500': fieldErrors.password }"
             autocomplete="new-password"
             required
             minlength="8"
@@ -267,63 +266,69 @@ onBeforeUnmount(() => {
             @blur="validateFieldLocal('password')"
             @input="fieldErrors.password = ''"
           />
-          <span
-            v-if="fieldErrors.password"
-            id="password-error"
-            class="text-xs text-red-600 font-bold tracking-wide mt-1 block"
-          >
-            {{ fieldErrors.password }}
-          </span>
 
           <!-- Password strength indicator -->
           <div v-if="form.password" class="pt-2 flex items-center gap-3">
             <div
-              class="flex-1 h-2 bg-gray-200 border border-black overflow-hidden"
+              class="flex-1 h-3 bg-gray-100 border border-black p-0.5 flex gap-0.5"
             >
               <div
-                class="h-full transition-all duration-300"
-                :class="passwordStrength.color"
+                class="h-full bg-black transition-all duration-300"
                 :style="{ width: `${passwordStrength.percentage}%` }"
               />
             </div>
             <span
-              class="text-[10px] font-mono font-bold text-gray-600 w-16 text-right uppercase"
+              class="text-[10px] font-mono font-bold text-black w-14 text-right uppercase"
             >
               {{ passwordStrength.label }}
             </span>
           </div>
+
+          <span
+            v-if="fieldErrors.password"
+            class="text-xs text-red-600 font-bold tracking-wide mt-1 block"
+          >
+            {{ fieldErrors.password }}
+          </span>
         </div>
 
         <div class="flex items-start gap-3 pt-2">
-          <div class="flex h-5 items-center">
-            <input
-              id="terms"
-              v-model="form.acceptTerms"
-              type="checkbox"
-              required
-              class="h-5 w-5 border-2 border-black bg-white checked:bg-black checked:border-black focus:ring-2 focus:ring-black/20 cursor-pointer"
-            />
-          </div>
           <label
-            for="terms"
-            class="text-xs text-gray-600 font-medium leading-tight"
+            class="flex items-start gap-3 cursor-pointer group select-none"
           >
-            Acepto los
-            <NuxtLink
-              :to="localePath('/terms')"
-              target="_blank"
-              class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
-            >
-              Términos de Uso
-            </NuxtLink>
-            y la
-            <NuxtLink
-              :to="localePath('/privacy')"
-              target="_blank"
-              class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
-            >
-              Política de Privacidad
-            </NuxtLink>
+            <div class="relative mt-0.5">
+              <input
+                id="terms"
+                v-model="form.acceptTerms"
+                type="checkbox"
+                required
+                class="peer sr-only"
+              />
+              <div
+                class="w-5 h-5 border-2 border-black bg-white peer-checked:bg-black transition-all"
+              />
+              <div
+                class="absolute inset-0 flex items-center justify-center text-white opacity-0 peer-checked:opacity-100 pointer-events-none"
+              >
+                <UiIcon name="check" size="xs" />
+              </div>
+            </div>
+            <span class="text-xs text-gray-600 font-medium leading-relaxed">
+              Acepto los
+              <NuxtLink
+                :to="localePath('/terms')"
+                target="_blank"
+                class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
+                >Términos de Uso</NuxtLink
+              >
+              y la
+              <NuxtLink
+                :to="localePath('/privacy')"
+                target="_blank"
+                class="text-black font-bold underline decoration-2 hover:bg-black hover:text-white transition-colors px-0.5"
+                >Política de Privacidad</NuxtLink
+              >
+            </span>
           </label>
         </div>
 
@@ -334,6 +339,7 @@ onBeforeUnmount(() => {
           block
           :shadow="true"
           :disabled="loading || !form.acceptTerms"
+          class="w-full"
           :class="
             !form.acceptTerms || loading ? 'opacity-50 cursor-not-allowed' : ''
           "
@@ -344,27 +350,21 @@ onBeforeUnmount(() => {
             size="sm"
             class="animate-spin"
           />
-          {{ loading ? "CREANDO CUENTA..." : "CREAR CUENTA GRATIS" }}
+          {{ loading ? "CREANDO..." : "CREAR CUENTA GRATIS" }}
         </UiButton>
       </form>
     </div>
-    <!-- End of !isSuccess -->
 
-    <!-- Login link -->
-    <p class="mt-8 text-center text-sm text-gray-600 font-medium">
-      ¿Ya tienes cuenta?
-      <NuxtLink
-        :to="localePath('/auth/login')"
-        class="font-black text-black underline decoration-2 hover:bg-black hover:text-white transition-colors px-1"
-      >
-        Inicia sesión
-      </NuxtLink>
-    </p>
+    <div class="mt-8 pt-6 border-t-2 border-black">
+      <p class="text-center text-sm text-gray-600 font-medium">
+        ¿Ya tienes cuenta?
+        <NuxtLink
+          :to="localePath('/auth/login')"
+          class="font-black text-black underline decoration-2 hover:bg-black hover:text-white transition-colors px-1"
+        >
+          Inicia sesión
+        </NuxtLink>
+      </p>
+    </div>
   </div>
 </template>
-
-<style scoped>
-.mono-label {
-  font-family: "Roboto Mono", monospace;
-}
-</style>

@@ -168,59 +168,63 @@ function startNewImage() {
       <div class="flex items-center justify-center gap-4 mb-8">
         <div
           class="flex items-center gap-2"
-          :class="uploadedFile ? 'text-indigo-400' : 'text-zinc-500'"
+          :class="uploadedFile ? 'text-black' : 'text-gray-400'"
         >
           <div
-            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors border-2"
             :class="
               uploadedFile
-                ? 'bg-indigo-500 text-white'
-                : 'bg-white/5 text-zinc-500 border border-white/10'
+                ? 'bg-black text-white border-black'
+                : 'bg-gray-100 text-gray-400 border-gray-300'
             "
           >
             1
           </div>
-          <span class="font-medium text-sm">Subir</span>
+          <span class="font-bold text-sm uppercase tracking-wide"> Subir </span>
         </div>
-        <div class="flex-1 h-px bg-white/10 max-w-16" />
+        <div class="flex-1 h-0.5 bg-gray-200 max-w-16" />
         <div
           class="flex items-center gap-2"
           :class="
             uploadedFile && !processedJob
-              ? 'text-indigo-400'
+              ? 'text-black'
               : processedJob
-                ? 'text-indigo-400'
-                : 'text-zinc-500'
+                ? 'text-black'
+                : 'text-gray-400'
           "
         >
           <div
-            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors border-2"
             :class="
               uploadedFile
-                ? 'bg-indigo-500 text-white'
-                : 'bg-white/5 text-zinc-500 border border-white/10'
+                ? 'bg-black text-white border-black'
+                : 'bg-gray-100 text-gray-400 border-gray-300'
             "
           >
             2
           </div>
-          <span class="font-medium text-sm">Procesar</span>
+          <span class="font-bold text-sm uppercase tracking-wide">
+            Procesar
+          </span>
         </div>
-        <div class="flex-1 h-px bg-white/10 max-w-16" />
+        <div class="flex-1 h-0.5 bg-gray-200 max-w-16" />
         <div
           class="flex items-center gap-2"
-          :class="processedJob ? 'text-indigo-400' : 'text-zinc-500'"
+          :class="processedJob ? 'text-black' : 'text-gray-400'"
         >
           <div
-            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors border-2"
             :class="
               processedJob
-                ? 'bg-indigo-500 text-white'
-                : 'bg-white/5 text-zinc-500 border border-white/10'
+                ? 'bg-black text-white border-black'
+                : 'bg-gray-100 text-gray-400 border-gray-300'
             "
           >
             3
           </div>
-          <span class="font-medium text-sm">Descargar</span>
+          <span class="font-bold text-sm uppercase tracking-wide">
+            Descargar
+          </span>
         </div>
       </div>
 
@@ -232,7 +236,11 @@ function startNewImage() {
         icon="i-lucide-alert-circle"
         :title="error"
         class="mb-6"
-        :close-button="{ icon: 'i-lucide-x', color: 'error', variant: 'link' }"
+        :close-button="{
+          icon: 'i-lucide-x',
+          color: 'error',
+          variant: 'link',
+        }"
         @close="error = null"
       />
 
@@ -246,17 +254,17 @@ function startNewImage() {
       <!-- Step 2: Configure & Process -->
       <div v-else-if="!processedJob" class="space-y-6">
         <!-- Preview & Config -->
-        <div class="glass-panel p-6">
+        <div class="glass-panel p-6 border-2 border-black">
           <div class="flex flex-col md:flex-row items-start gap-8">
             <!-- Image preview -->
             <div class="relative group shrink-0 mx-auto md:mx-0">
               <img
                 :src="uploadedPreview!"
                 :alt="uploadedFile?.name"
-                class="w-64 h-64 object-cover rounded-xl border border-white/10 shadow-2xl"
+                class="w-64 h-64 object-cover rounded-xl border-2 border-black"
               />
               <button
-                class="absolute -top-2 -right-2 w-8 h-8 bg-zinc-900 border border-white/10 text-zinc-400 rounded-full flex items-center justify-center hover:text-white hover:bg-red-500/20 hover:border-red-500/30 transition-all opacity-0 group-hover:opacity-100"
+                class="absolute -top-2 -right-2 w-8 h-8 bg-white border-2 border-black text-black rounded-full flex items-center justify-center hover:bg-red-50 hover:text-red-600 hover:border-red-600 transition-all opacity-0 group-hover:opacity-100"
                 @click="removeFile"
               >
                 <UIcon name="i-lucide-x" class="w-4 h-4" />
@@ -266,22 +274,22 @@ function startNewImage() {
             <!-- File info & Mode Selector -->
             <div class="flex-1 w-full">
               <div
-                class="flex items-center justify-between mb-6 pb-6 border-b border-white/5"
+                class="flex items-center justify-between mb-6 pb-6 border-b-2 border-gray-200"
               >
                 <div>
                   <h3
-                    class="font-semibold text-white text-lg truncate max-w-[200px] md:max-w-xs"
+                    class="font-bold text-black text-lg truncate max-w-[200px] md:max-w-xs"
                   >
                     {{ uploadedFile?.name }}
                   </h3>
-                  <p class="text-sm text-zinc-500">
-                    {{ (uploadedFile!.size / 1024 / 1024).toFixed(2) }} MB •
-                    Listo para procesar
+                  <p class="text-sm text-gray-500 font-medium">
+                    {{ (uploadedFile!.size / 1024 / 1024).toFixed(2) }}
+                    MB • Listo para procesar
                   </p>
                 </div>
                 <div class="text-right hidden sm:block">
                   <span
-                    class="px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-medium border border-indigo-500/20"
+                    class="px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-bold border-2 border-green-300 uppercase"
                   >
                     Imagen Detectada
                   </span>
@@ -297,11 +305,11 @@ function startNewImage() {
         <!-- Start Process Button -->
         <div class="flex justify-center pt-4">
           <button
-            class="px-8 py-4 rounded-xl font-medium text-white shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-8 py-4 rounded-lg font-bold text-sm uppercase tracking-wide transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             :class="
               isProcessing
-                ? 'bg-zinc-800'
-                : 'bg-gradient-to-r from-indigo-500 to-indigo-600 hover:shadow-indigo-500/25 hover:-translate-y-0.5'
+                ? 'bg-gray-200 text-gray-500 border-2 border-gray-300'
+                : 'bg-black text-white border-2 border-black hover:bg-gray-800 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]'
             "
             :disabled="isProcessing"
             @click="startProcessing"
